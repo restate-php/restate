@@ -24,7 +24,7 @@ test = false
 doctest = false
 
 [dependencies]
-ext-php-rs = "=0.16.5"
+ext-php-rs = "=0.17.0"
 restate-php-core = { path = "../core" }
 
 [features]
