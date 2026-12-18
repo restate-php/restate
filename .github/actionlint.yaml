@@ -1,5 +1,6 @@
 # actionlint configuration (just lint).
 self-hosted-runner:
-  # The dedicated load-test runner (.github/workflows/load.yaml).
   labels:
+    - depot-macos-latest
+    # The dedicated load-test runner (.github/workflows/load.yaml).
     - restate-php-load
