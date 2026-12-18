@@ -47,7 +47,7 @@ $endpoint = Endpoint::create(
             trigger_error('a warning from the handler', E_USER_WARNING);
         } elseif ($mode === 'deprecation') {
             // An engine E_DEPRECATED at call time since PHP 8.4.
-            lcg_value();
+            $_ = lcg_value();
         }
 
         return "Hello {$name}";
