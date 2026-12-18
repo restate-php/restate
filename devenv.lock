@@ -3,11 +3,11 @@
     "devenv": {
       "locked": {
         "dir": "src/modules",
-        "lastModified": 1795442488,
-        "narHash": "sha256-xDpXv99LgmEmXw8AHVds2V11bF5u0g6F8ViHtfmK8sk=",
+        "lastModified": 1797333141,
+        "narHash": "sha256-0UJgt45sTL4YtV1fVtX/91pT3+3LE3G5ZGzx4BvfAK0=",
         "owner": "cachix",
         "repo": "devenv",
-        "rev": "9efde4a36d7d36806475c5582de12e248de6fdba",
+        "rev": "e3f2634a300e0a638d8968863d83aa17b8b0d97a",
         "type": "github"
       },
       "original": {
@@ -60,11 +60,11 @@
     "extras": {
       "flake": false,
       "locked": {
-        "lastModified": 1795490037,
-        "narHash": "sha256-+iE3RMb4HH85kdHW/gCC2NPBjcmSWf6hF70JnsCRmOg=",
+        "lastModified": 1797162237,
+        "narHash": "sha256-oHiB9Bl8fHXjccNKlxBrkoo2f5ckN7zCYOtkzNiP7FQ=",
         "owner": "sagikazarmark",
         "repo": "devenv-extras",
-        "rev": "ab2935dce7366e4e01db8b5eacd5ff79b2c35452",
+        "rev": "d4a1c326ff6db99c2ff9591f06ad39c893bc1280",
         "type": "github"
       },
       "original": {
@@ -80,11 +80,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794849830,
-        "narHash": "sha256-N4lHO51/OZmbNUUFhreMtux+GtSWXhsInNx0tQSiCGw=",
+        "lastModified": 1796136299,
+        "narHash": "sha256-0RicUVlXP6/4iXl6Y7ewGDWrMmw8dxabkxfHp9MQJGg=",
         "owner": "sagikazarmark",
         "repo": "nix-restate",
-        "rev": "7eff32364275ed9015a64bd1ee72f36f4e66a277",
+        "rev": "a64677fe6cafef4f1cbc17a3a3ea38b67feff3cb",
         "type": "github"
       },
       "original": {
