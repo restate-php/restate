@@ -83,12 +83,11 @@ jobs:
       - name: Test
         run: just test integration php-cli
 
-  # The whole integration suite on macOS, whose GitHub runners have no Docker: Restate as a process
-  # of the harness (RESTATE_PHP_TEST_RESTATE=process, restate-server from the dev shell), the
-  # endpoint under php -S (docs/decisions/0038-native-restate-for-the-test-harness.md).
+  # The whole integration suite on macOS without Docker: the harness runs restate-server from the
+  # dev shell and the endpoint runs under php -S (docs/decisions/0038-native-restate-for-the-test-harness.md).
   integration-macos:
     name: Integration (php-cli, macOS)
-    runs-on: macos-latest
+    runs-on: depot-macos-latest
     timeout-minutes: 45
 
     steps:

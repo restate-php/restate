@@ -1,7 +1,7 @@
 # The Restate SDK conformance suite: sdk-tests.jar of restatedev/e2e, at the release the official
 # SDKs run, with the Java it is built for. `restate-sdk-tests run …` is `java -jar sdk-tests.jar
-# run …` (bin/conformance-local.sh, TESTING.md). The jar is pinned by its hash: the release's tag
-# has moved since it was cut, the jar has not.
+# run …` (bin/conformance-local.sh, TESTING.md). Upstream can replace the jar under the same tag;
+# verify the release asset's SHA-256 before updating the pin.
 {
   lib,
   stdenvNoCC,
@@ -16,7 +16,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   src = fetchurl {
     url = "https://github.com/restatedev/e2e/releases/download/v${finalAttrs.version}/sdk-tests.jar";
-    hash = "sha256-9EUkd6X4ClmdoEF1p94cEZLZFltGtEWWTfgg6hsRf/o=";
+    hash = "sha256-iFsRkxPQLFaxPFp1zkJpQetP93Lx7LkQGb2jtfIDAfc=";
   };
 
   dontUnpack = true;
