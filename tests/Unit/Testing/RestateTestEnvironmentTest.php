@@ -45,6 +45,19 @@ final class RestateTestEnvironmentTest extends TestCase
         }
     }
 
+    public function testRequiresANonemptySetOfNamedEndpointsBeforeLookingForARuntime(): void
+    {
+        $server = PhpCliServer::forScript(__FILE__);
+        foreach ([[], ['' => $server], ['   ' => $server], ['a/b' => $server], ["line\n" => $server]] as $invalid) {
+            try {
+                RestateTestEnvironment::startWithEndpoints($invalid, RestateContainer::default()->withContainerRuntime('/does/not/exist/docker'));
+                self::fail('An invalid endpoint name was accepted.');
+            } catch (\InvalidArgumentException $exception) {
+                self::assertStringContainsString('endpoint', $exception->getMessage());
+            }
+        }
+    }
+
     public function testFailsWithAClearMessageWhenNoContainerRuntimeIsOnThePath(): void
     {
         putenv('PATH=' . sys_get_temp_dir() . '/restate-php-no-such-directory');
