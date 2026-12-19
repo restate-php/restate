@@ -36,8 +36,16 @@ registered() {
 }
 web=127.0.0.1:$WEB_PORT
 admin=127.0.0.1:$ADMIN_PORT
+# Exercise the tutorial's requests on the test stack's ports, including the repeated reads.
+lesson_request() {
+    local line
+    line=$(awk -v n="$1" '/^curl / && ++i == n {print}' ../../docs/tutorials/symfony-checkout.md)
+    [[ $line == *'localhost:8000/'* ]] || return 1
+    line=${line/localhost:8000/$web}
+    sh -ec "$line -fsS --max-time 10"
+}
 paid() {
-    http "$web/checkout/$1" | jq -e --arg id "$1" '.status == "paid" and .receipt == ("receipt-" + $id)'
+    lesson_request "$1" | jq -e --arg id "$2" '.status == "paid" and .receipt == ("receipt-" + $id)'
 }
 invocation_exists() {
     local sql="SELECT id FROM sys_invocation WHERE $1"
@@ -51,20 +59,22 @@ echo "$placement"
 check_services default worker Checkout,Inventory,Notifications
 check_services payments payments Payments
 [[ $(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$web/discover") == 404 ]]
-http "$web/checkout" --json '{"orderId":"order-1","product":"book","quantity":2}' | jq -e '.orderId == "order-1"'
-wait_for paid order-1
-[[ $(http "$web/reserved/book") == 2 ]]
+first=$(lesson_request 1)
+[[ $first == HTTP/*' 202 '* ]]
+tail -n1 <<<"$first" | jq -e '.orderId == "order-1"'
+wait_for paid 2 order-1
+[[ $(lesson_request 3) == 2 ]]
 
 docker compose stop payments
-accepted=$(http "$web/checkout" --json '{"orderId":"order-2","product":"book","quantity":1}')
+accepted=$(lesson_request 4)
 parent=$(jq -er 'select(.orderId == "order-2") | .invocationId' <<<"$accepted")
 wait_for invocation_exists "invoked_by_id = '$parent' AND target_service_name = 'Payments' AND status = 'backing-off'"
-http "$web/checkout/order-2" | jq -e '.status == "pending"'
-[[ $(http "$web/reserved/book") == 3 ]]
+lesson_request 5 | jq -e '.status == "pending"'
+[[ $(lesson_request 6) == 3 ]]
 docker compose start payments
-wait_for paid order-2
+wait_for paid 7 order-2
 wait_for invocation_exists "id = '$parent' AND status = 'completed'"
-[[ $(http "$web/reserved/book") == 3 ]]
+[[ $(lesson_request 8) == 3 ]]
 
 # A separate test-only listener with exactly one worker thread.
 wait_for worker_http http://probe:9080/health

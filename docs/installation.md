@@ -8,7 +8,7 @@ This page covers what the Restate PHP SDK needs, which Composer packages it is m
 | --- | --- | --- | --- |
 | `restate/sdk`: your services and endpoint | 8.4, 8.5 or 8.6, NTS or ZTS | Required, of the SDK's own minor version | 1.8 or newer |
 | `restate/ingress`: calling services from other code | 8.4, 8.5 or 8.6 | Not needed | 1.8 or newer |
-| `restate/symfony-bundle`: Symfony 7.4 or 8.x | 8.4, 8.5 or 8.6 | Only for hosting with `restate/sdk` | 1.8 or newer |
+| `restate/symfony-bundle` (preview): Symfony 7.4 or 8.x | 8.4, 8.5 or 8.6 | Only for hosting with `restate/sdk` | 1.8 or newer |
 | `restate/testing`: the test harness | 8.4, 8.5 or 8.6 | Not needed in the test process. The endpoint it serves needs it. | Starts its own (1.8.1 by default), in Docker or podman or as a local `restate-server` |
 
 Restate 1.7 and older are not supported: Restate 1.7.14 registers an endpoint built with this SDK but fails every invocation with `RT0013` (incompatible service protocol versions) ([Compatibility](compatibility.md#restate-server-versions)).
@@ -23,7 +23,7 @@ The SDK is split into Composer packages, released together at one version:
 | --- | --- | --- |
 | `restate/sdk` | `composer require restate/sdk` | Services, handlers and the endpoint (namespace `Restate\`). Requires the extension (`ext-restate`), so Composer refuses to install it without. |
 | `restate/ingress` | `composer require restate/ingress` | The [ingress client](ingress-client.md) (`Restate\Ingress\`), for code that calls services without serving any. No extension needed. |
-| `restate/symfony-bundle` | `composer require restate/symfony-bundle` | [Symfony](symfony.md) autowiring and optional worker entrypoint (`Restate\SymfonyBundle\`) |
+| `restate/symfony-bundle` | [Source preview](symfony.md) (not in v0.1.0) | [Symfony](symfony.md) autowiring and optional worker entrypoint (`Restate\SymfonyBundle\`) |
 | `restate/testing` | `composer require --dev restate/testing` | The [test harness](develop/testing.md) (`Restate\Testing\`). No extension needed in the test process. |
 | `restate/common` | installed with the others | The types they share (`Serde`, `Target`, `TerminalError`, the JSON value mapping, …) |
 
@@ -94,7 +94,7 @@ PIE itself checks nothing beyond HTTPS for prebuilt archives.
 
 ### Building from source
 
-There is no prebuilt binary for macOS (untested), Windows (not supported), debug builds of PHP, or glibc older than 2.28.
+There is no prebuilt binary for macOS, Windows (not supported), debug builds of PHP, or glibc older than 2.28.
 
 You need:
 
@@ -155,8 +155,9 @@ For code that only calls services, install `restate/ingress` instead, which need
 
 ## Next steps
 
-- [Quickstart](../examples/quickstart/README.md): a Docker Compose setup with Restate and a PHP service.
-- [Services](develop/services.md): define Basic Services, Virtual Objects and Workflows.
+- [Your first handler](tutorials/first-service.md): edit and run the [Docker quickstart](../examples/quickstart/README.md).
+- [Use local PHP](how-to/installation/local-php.md) or [call existing services](how-to/communication/ingress.md).
+- [Define a service](how-to/services/define.md): choose attributes or builders and inject dependencies.
 - [Serving](serving.md): serve your endpoint with `php -S`, PHP-FPM, FrankenPHP or a PSR-15 framework, and register it with Restate.
 
 ## Design notes

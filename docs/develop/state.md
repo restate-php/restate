@@ -65,7 +65,7 @@ You choose the handler type when you define the service, and the context type fo
 | `Workflow::run()` or the `#[Handler]` named `run` | workflow | `WorkflowContext` |
 | `Workflow::sharedHandler()` or `#[Handler]` with `#[Shared]` | shared | `WorkflowSharedContext` |
 
-A handler may declare the context it receives or one it extends, such as `Context`. Declaring a more capable one fails when the service is defined: a shared handler that declares `ObjectContext` throws `InvalidArgumentException` ("… handler declares context Restate\ObjectContext, but receives a Restate\ObjectSharedContext"). [Handler contexts](services.md#handler-contexts) lists every context.
+A handler may declare the context it receives or one it extends, such as `Context`. Declaring a more capable one fails when the service is defined: a shared handler that declares `ObjectContext` throws `InvalidArgumentException` ("… handler declares context Restate\ObjectContext, but receives a Restate\ObjectSharedContext"). [Handler contexts](../reference/contexts.md#handler-contexts) lists every context.
 
 The same `Cart` with attributes:
 
@@ -106,7 +106,7 @@ use Restate\Workflow;
 use Restate\WorkflowContext;
 use Restate\WorkflowSharedContext;
 
-$signup = Workflow::new('Signup')
+$signup = Workflow::new('AccountCreation')
     ->run(static function (WorkflowContext $ctx, string $email): string {
         $ctx->set('status', 'creating-account');
         // ... create the account, send the confirmation mail ...
@@ -117,7 +117,7 @@ $signup = Workflow::new('Signup')
     ->sharedHandler('status', static fn (WorkflowSharedContext $ctx): ?string => $ctx->get('status'));
 ```
 
-Restate keeps a finished workflow's state for its completion retention period, so shared handlers can still read it after `run` returns. Set the period with `InvocationConfiguration(workflowCompletionRetentionMillis: …)` ([Service configuration](services.md#service-configuration)). Workflows can also exchange values through durable promises ([Workflow durable promises](external-events.md#workflow-durable-promises)).
+Restate keeps a finished workflow's state for its completion retention period, so shared handlers can still read it after `run` returns. Set the period with `InvocationConfiguration(workflowCompletionRetentionMillis: …)` ([Service configuration](../reference/service-configuration.md)). Workflows can also exchange values through durable promises ([Workflow durable promises](external-events.md#workflow-durable-promises)).
 
 ## Eager and lazy state
 
@@ -164,7 +164,7 @@ $ctx->set('profile', $profile, serde: ProfileSerde::class);
 $profile = $ctx->get('profile', serde: ProfileSerde::class);
 ```
 
-Without one, state uses the service's or the endpoint's default serializer, and JSON when neither is set. Changing the serializer of a key that already holds data means the stored bytes no longer decode, so treat it like a data migration. [Custom serializers](serialization.md#custom-serializers) explains how to write one, and [Precedence](serialization.md#precedence) which serializer applies when several are configured.
+Without one, state uses the service's or the endpoint's default serializer, and JSON when neither is set. Changing the serializer of a key that already holds data means the stored bytes no longer decode, so treat it like a data migration. [Custom serializers](serialization.md#custom-serializers) explains how to write one, and [Precedence](../reference/serialization.md) which serializer applies when several are configured.
 
 ## Design notes
 

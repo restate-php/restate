@@ -13,11 +13,11 @@ use Restate\Endpoint;
 
 // $logger: any Psr\Log\LoggerInterface
 $endpoint = Endpoint::builder()
-    ->services([new Greeter()])
+    ->services([new Hello()])
     ->logger($logger)
     ->build();
 
-Endpoint::serve([new Greeter()], logger: $logger); // the shortcuts take one too
+Endpoint::serve([new Hello()], logger: $logger); // the shortcuts take one too
 ```
 
 `Endpoint::psr()` takes a `logger:` argument as well. The SDK hands every record to the logger, so configure the levels you want on the logger itself:
@@ -84,7 +84,7 @@ use Restate\Endpoint;
 
 // $logger: any PSR-3 logger
 $endpoint = Endpoint::builder()
-    ->services([new Greeter()])
+    ->services([new Hello()])
     ->logger($logger, coreLogLevel: LogLevel::DEBUG)
     ->build();
 ```
@@ -152,7 +152,7 @@ use Restate\Service;
 // $logger: any PSR-3 logger; TenantScope: another HandlerInterceptor of yours
 $endpoint = Endpoint::builder()
     ->interceptor(new TimingInterceptor($logger))            // every service
-    ->bind(Service::new('Greeter')
+    ->bind(Service::new('Hello')
         ->interceptor(new TenantScope())                     // this service, inside the endpoint's
         ->handler('greet', static fn (Context $ctx, string $name): string => "Hello {$name}"))
     ->build();

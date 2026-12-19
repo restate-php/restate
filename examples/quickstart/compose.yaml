@@ -5,10 +5,10 @@ services:
   restate:
     image: docker.restate.dev/restatedev/restate:1.8.1
     ports:
-      - "8080:8080"
-      - "9070:9070"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9070:9070"
     extra_hosts:
-      # Lets Restate reach a PHP server running on your machine instead (README: "Run PHP on your machine").
+      # Lets Restate reach a PHP server running on your machine (docs/how-to/installation/local-php.md).
       - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:9070/health"]

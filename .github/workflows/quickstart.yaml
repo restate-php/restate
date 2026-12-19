@@ -1,5 +1,5 @@
-# The Docker quickstart (examples/quickstart): starts it with Docker Compose and runs every step of its
-# walkthrough, so the README's first experience doesn't rot (tests/Quickstart). Locally: just test quickstart.
+# The Docker quickstart (examples/quickstart): exercise the contracts taught in docs/tutorials
+# against Docker Compose (tests/Quickstart). Locally: just test quickstart.
 #
 # - local: against this commit (the extension module built from it, the packages from packages/), on both CPUs
 #   the prebuilt extension targets: x86_64 and arm64.
@@ -91,3 +91,7 @@ jobs:
       - name: Run the quickstart against the released extension and packages
         if: steps.released.outputs.released == 'true'
         run: just test quickstart released
+
+      - name: Check examples and documentation against published packages
+        if: steps.released.outputs.released == 'true'
+        run: just test examples-released

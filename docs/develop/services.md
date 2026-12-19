@@ -28,8 +28,8 @@ A Basic Service:
 use Restate\Attributes as Restate;
 use Restate\Context;
 
-#[Restate\Service('Greeter')]
-final class Greeter
+#[Restate\Service('Hello')]
+final class Hello
 {
     #[Restate\Handler]
     public function greet(Context $ctx, string $name): string
@@ -81,8 +81,8 @@ use Restate\Attributes as Restate;
 use Restate\WorkflowContext;
 use Restate\WorkflowSharedContext;
 
-#[Restate\Workflow('Signup')]
-final class Signup
+#[Restate\Workflow('EmailStatus')]
+final class EmailStatus
 {
     #[Restate\Handler]
     public function run(WorkflowContext $ctx, string $email): bool
@@ -112,7 +112,7 @@ final class Signup
 
 `#[Shared]` has no effect on a Basic Service handler. A class with no service type attribute, or with more than one, is rejected, as is a method with two `#[Handler]` attributes.
 
-To get the `ServiceDefinition` of an attributed object yourself (for example to add interceptors, see [Service configuration](#service-configuration)), call `Restate\Reflection\ServiceReflector::fromObject(new Greeter())`. You do not need it to serve the object: endpoints reflect attributed objects for you. [`examples/attribute-greeter.php`](../../examples/attribute-greeter.php) is a complete endpoint in this style, [`examples/greeter.php`](../../examples/greeter.php) one with a builder.
+To get the `ServiceDefinition` of an attributed object yourself (for example to add interceptors, see [Service configuration](../reference/service-configuration.md)), call `Restate\Reflection\ServiceReflector::fromObject(new Hello())`. You do not need it to serve the object: endpoints reflect attributed objects for you. [`examples/attribute-greeter.php`](../../examples/attribute-greeter.php) is a complete endpoint in this style, [`examples/greeter.php`](../../examples/greeter.php) one with a builder.
 
 ## Defining services with builders
 
@@ -130,7 +130,7 @@ use Restate\Workflow;
 use Restate\WorkflowContext;
 use Restate\WorkflowSharedContext;
 
-$greeter = Service::new('Greeter')
+$greeter = Service::new('Hello')
     ->handler('greet', static fn (Context $ctx, string $name): string => "Hello {$name}");
 
 $counter = VirtualObject::new('Counter')
@@ -147,7 +147,7 @@ $counter = VirtualObject::new('Counter')
         return is_int($value) ? $value : 0;
     });
 
-$signup = Workflow::new('Signup')
+$signup = Workflow::new('EmailStatus')
     ->run(static function (WorkflowContext $ctx, string $email): bool {
         $ctx->set('status', 'waiting for verification');
         $verified = $ctx->promise('email-verified')->value();
@@ -179,37 +179,11 @@ Invalid definitions throw `\InvalidArgumentException` when you define the servic
 
 ## Handler signatures
 
-A handler is a method or closure with:
-
-1. **A context as its first parameter**, typed as one of the context interfaces (see [Handler contexts](#handler-contexts)).
-2. **At most one input parameter.** Restate passes the request body, decoded from JSON into the declared type. Without an input parameter, the handler takes no input. To accept several values, take an array or a DTO ([DTOs and enums](serialization.md#dtos-and-enums)).
-3. **An optional return value**, the handler's output, encoded to JSON. A `void` or `never` return type means no output.
-
-| Signature | Input | Output |
-| --- | --- | --- |
-| `greet(Context $ctx, Person $person): Greeting` | JSON mapped to the `Person` DTO | the `Greeting` DTO as JSON |
-| `ping(Context $ctx): void` | none | none |
-| `echo(Context $ctx, mixed $value): mixed` | any JSON value | any JSON value |
-
-The declared input and output types also produce the JSON Schema Restate shows for the handler ([JSON Schema for discovery](serialization.md#json-schema-for-discovery)). A handler without a context parameter, or with two input parameters, is rejected when you define it.
+Handlers accept a context and at most one input. [Signature rules and wire types](../reference/contexts.md).
 
 ## Handler contexts
 
-Every handler takes a context as its first parameter. The contexts are interfaces; the SDK creates the context for each attempt, and there is no implementation for you to construct. Each kind of handler receives a different one:
-
-| Handler | Context | Adds |
-| --- | --- | --- |
-| Basic Service handler | `Context` | calls, sends, `run`, sleeps, awakeables, signals, deterministic random values |
-| Virtual Object shared handler | `ObjectSharedContext` (extends `Context`) | `key()`, `get()`, `stateKeys()` |
-| Virtual Object exclusive handler | `ObjectContext` (extends `ObjectSharedContext`) | `set()`, `clear()`, `clearAll()` |
-| Workflow shared handler | `WorkflowSharedContext` (extends `ObjectSharedContext`) | `promise()`, `promiseFuture()` |
-| Workflow `run` handler | `WorkflowContext` (extends `WorkflowSharedContext` and `ObjectContext`) | |
-
-A handler may declare any context that its own context extends, for example `Context` for an exclusive handler that only calls other services. A handler that declares a context with more capabilities than its kind receives, such as `ObjectContext` on a shared handler, is rejected when the service is defined, instead of failing every invocation with a `TypeError`.
-
-What a context hands out is an interface too: `DurableFuture`, `Awakeable`, `DurablePromise`, `InvocationHandle` and `SignalHandle`. The future combinators are context methods (`$ctx->all()`, `$ctx->race()`, `$ctx->any()`, `$ctx->allSettled()`, `$ctx->waitCompleted()`, `$ctx->select()`, see [Durable Futures](concurrency.md)), so a test double of a context controls them as well.
-
-Everything under the `Restate\Internal` namespace is internal and may change in any release. Use only the public classes and interfaces.
+The [context matrix](../reference/contexts.md#handler-contexts) lists the capabilities available to each handler kind.
 
 ## The invocation request
 
@@ -243,8 +217,8 @@ Services and handlers can carry documentation and metadata. Restate shows both i
 use Restate\Attributes as Restate;
 use Restate\Context;
 
-#[Restate\Service('Greeter', documentation: 'Greeter service.', metadata: ['domain' => 'examples'])]
-final class Greeter
+#[Restate\Service('Hello', documentation: 'Hello service.', metadata: ['domain' => 'examples'])]
+final class Hello
 {
     #[Restate\Handler('greet', documentation: 'Greets a person.', metadata: ['owner' => 'sdk'])]
     public function greet(Context $ctx, string $name): string
@@ -262,7 +236,7 @@ The builders take the same named arguments:
 use Restate\Context;
 use Restate\Service;
 
-$greeter = Service::new('Greeter', documentation: 'Greeter service.', metadata: ['domain' => 'examples'])
+$greeter = Service::new('Hello', documentation: 'Hello service.', metadata: ['domain' => 'examples'])
     ->handler(
         'greet',
         static fn (Context $ctx, string $name): string => "Hello {$name}",
@@ -275,77 +249,25 @@ Handler input and output schemas and content types can be set explicitly with `#
 
 ## Service configuration
 
-Restate reads per-service and per-handler settings from the endpoint during discovery: an invocation retry policy and invocation options. Set them on the service type attribute or `::new()`, and on `#[Handler]` or the handler method. A handler's setting wins over its service's.
-
-```php
-<?php
-
-use Restate\Context;
-use Restate\InvocationConfiguration;
-use Restate\InvocationRetryPolicy;
-use Restate\Service;
-
-$greeter = Service::new(
-    'Greeter',
-    invocationRetryPolicy: new InvocationRetryPolicy(initialIntervalMillis: 100, maxAttempts: 5),
-    invocationConfiguration: new InvocationConfiguration(
-        inactivityTimeoutMillis: 30_000,
-        abortTimeoutMillis: 60_000,
-        journalRetentionMillis: 86_400_000,
-        idempotencyRetentionMillis: 86_400_000,
-        ingressPrivate: true,
-    ),
-)->handler(
-    'greet',
-    static fn (Context $ctx, string $name): string => "Hello {$name}",
-    invocationRetryPolicy: new InvocationRetryPolicy(maxAttempts: 3, onMaxAttempts: InvocationRetryPolicy::ON_MAX_ATTEMPTS_KILL),
-    invocationConfiguration: new InvocationConfiguration(inactivityTimeoutMillis: 10_000),
-);
-```
-
-With attributes: `#[Restate\Service('Greeter', invocationRetryPolicy: new InvocationRetryPolicy(maxAttempts: 5))]`, and the same on `#[Handler]`. The builders also have `->invocationConfiguration($configuration)` to set it on the service after `::new()`.
+Restate reads settings during discovery. Handler settings override service defaults.
+[Configuration example](../reference/service-configuration.md).
 
 ### `InvocationRetryPolicy`
 
-How Restate retries a failed handler attempt. Every option is optional; an unset one keeps Restate's default. This is not the retry policy of `$ctx->run()` (`RunRetryPolicy`, see [Retry policies](errors.md#retry-policies)).
-
-| Parameter | Type | Meaning |
-| --- | --- | --- |
-| `initialIntervalMillis` | `?int` | Delay before the first retry. At least 0. |
-| `exponentiationFactor` | `?float` | Factor the delay grows by after each retry. Finite, at least 1.0. |
-| `maxIntervalMillis` | `?int` | Upper bound for the delay. At least 0. |
-| `maxAttempts` | `?int` | Attempts before Restate gives up. At least 0. |
-| `onMaxAttempts` | `?string` | What Restate does when it gives up: `InvocationRetryPolicy::ON_MAX_ATTEMPTS_PAUSE` (pause the invocation until someone resumes it, see [Pausing invocations](errors.md#pausing-invocations)) or `InvocationRetryPolicy::ON_MAX_ATTEMPTS_KILL` (kill it). |
+Controls retries of a failed attempt. [Intervals, limits and exhaustion](../reference/service-configuration.md#invocationretrypolicy).
 
 ### `InvocationConfiguration`
 
-| Parameter | Type | Meaning | Where it is valid |
-| --- | --- | --- | --- |
-| `inactivityTimeoutMillis` | `?int` | How long an attempt may make no progress before Restate asks it to suspend | Anywhere |
-| `abortTimeoutMillis` | `?int` | How long Restate then waits before it aborts the attempt and retries | Anywhere |
-| `journalRetentionMillis` | `?int` | How long Restate keeps the journal of a completed invocation | Anywhere |
-| `idempotencyRetentionMillis` | `?int` | How long Restate remembers the result of an invocation sent with an idempotency key | Not on a Workflow `run` handler |
-| `workflowCompletionRetentionMillis` | `?int` | How long Restate keeps a completed workflow's result and state | Only on a Workflow `run` handler (not on the service) |
-| `statePreload` | `bool\|list<string>\|null` | Which state Restate sends with each invocation: `true` all, `false` none, a list only those keys. See [Eager and lazy state](state.md#eager-and-lazy-state) | Virtual Objects and Workflows only |
-| `ingressPrivate` | `?bool` | `true` hides the service or handler from the ingress, so only other handlers can call it | Anywhere |
-
-Durations must be 0 or more. `null` keeps Restate's default. A `statePreload` on a Basic Service throws `\InvalidArgumentException` when you define the service. Misplaced `workflowCompletionRetentionMillis` or `idempotencyRetentionMillis` are only detected at discovery, where they fail the deployment registration with a message naming the handler.
+Controls timeouts, retention, preload and ingress access. [Option types and constraints](../reference/service-configuration.md#invocationconfiguration).
 
 ### Interceptors, error mappers and serializers
 
-The builders have three more service-level settings:
-
-| Method | Purpose | See |
-| --- | --- | --- |
-| `->interceptor(...$interceptors)` | Code that runs around this service's handler attempts and `$ctx->run()` callbacks | [Interceptors](logging-and-hooks.md#interceptors) |
-| `->errorMapper($mapper)` | Turns domain exceptions into terminal, retryable or pause errors | [Mapping exceptions with an error mapper](errors.md#mapping-exceptions-with-an-error-mapper) |
-| `->defaultSerde($serde)` | The serializer for this service's payloads, state and journal values | [Custom serializers](serialization.md#custom-serializers) |
-
-Attributes have no equivalent for interceptors and error mappers. Reflect the class and add them to the definition: `ServiceReflector::fromObject($greeter)->withInterceptors(...)` and `->withErrorMapper($mapper)`.
+Use a service builder or a reflected definition to override endpoint-wide behaviour for one service.
+[Service-level hooks and defaults](../reference/service-configuration.md#interceptors-error-mappers-and-serializers).
 
 ## Service instances and dependencies
 
-`Endpoint::serve([new Greeter($repository)])` binds the handlers to one object for the endpoint's lifetime. Under `php -S` or PHP-FPM that is one request. Under a long-lived worker such as FrankenPHP worker mode it is many, so dependencies like database connections or tenant-scoped clients would leak from one invocation to the next.
+`Endpoint::serve([new Hello($repository)])` binds the handlers to one object for the endpoint's lifetime. Under `php -S` or PHP-FPM that is one request. Under a long-lived worker such as FrankenPHP worker mode it is many, so dependencies like database connections or tenant-scoped clients would leak from one invocation to the next.
 
 Bind the class instead, with a factory or a PSR-11 container. The endpoint then creates a new instance for every attempt:
 
@@ -358,7 +280,7 @@ use Restate\Request;
 // $clients: your tenant-aware client registry; $container: any PSR-11 container
 $endpoint = Endpoint::builder()
     // A factory gets the invocation's request (target, headers, id).
-    ->bind(Greeter::class, static fn (Request $request): Greeter => new Greeter($clients->forTenant($request->header('x-tenant'))))
+    ->bind(Hello::class, static fn (Request $request): Hello => new Hello($clients->forTenant($request->header('x-tenant'))))
     // Classes bound without a factory come from the container: get(Checkout::class) per attempt.
     ->container($container)
     ->bind(Checkout::class)
@@ -372,7 +294,7 @@ $endpoint = Endpoint::builder()
 - **No instance for discovery.** Building the endpoint and answering discovery never instantiate the class: names, handler kinds, payloads and schemas come from its attributes and method signatures.
 - **Checked at build time.** `build()` rejects a class bound without a factory when no container is configured, or one the container does not have.
 
-`ServiceReflector::fromClass(Greeter::class, $factoryOrContainer)` returns the `ServiceDefinition` directly, as `fromObject()` does for an instance.
+`ServiceReflector::fromClass(Hello::class, $factoryOrContainer)` returns the `ServiceDefinition` directly, as `fromObject()` does for an instance.
 
 ## Putting services on an endpoint
 
@@ -387,7 +309,7 @@ use Restate\Endpoint;
 
 require __DIR__ . '/vendor/autoload.php';
 
-Endpoint::serve([new Greeter(), new Counter(), new Signup()]);
+Endpoint::serve([new Hello(), new Counter(), new EmailStatus()]);
 ```
 
 For more options, use the builder. `Endpoint::builder()` is immutable like the service builders; `build()` returns the endpoint:
@@ -401,7 +323,7 @@ require __DIR__ . '/vendor/autoload.php';
 
 // $counter and $signup: the builders from "Defining services with builders"; $logger: any PSR-3 logger
 $endpoint = Endpoint::builder()
-    ->services([new Greeter(), $counter])
+    ->services([new Hello(), $counter])
     ->bind($signup)
     ->logger($logger)
     ->build();
@@ -414,7 +336,7 @@ $endpoint->handle($_SERVER, (string) file_get_contents('php://input'));
 | `bind($service, $factory = null)` | Adds one service; a class name may get a factory |
 | `services($services)` | Adds several services |
 | `container($container)` | PSR-11 container for classes bound without a factory |
-| `identityKeys($keys)` | Accept only requests signed by your Restate server ([Request identity validation](../serving.md#request-identity-validation)) |
+| `identityKeys($keys)` | Accept only requests signed by your Restate server ([Request identity validation](../how-to/deployment/identity.md)) |
 | `logger($logger, $coreLogLevel)` | PSR-3 logger ([Logging](logging-and-hooks.md#logging)) |
 | `interceptor(...$interceptors)` | Interceptors for every service ([Interceptors](logging-and-hooks.md#interceptors)) |
 | `errorMapper($mapper)` | Error mapper for every service ([Error mapper](errors.md#mapping-exceptions-with-an-error-mapper)) |

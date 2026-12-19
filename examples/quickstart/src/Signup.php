@@ -18,16 +18,16 @@ final class Signup
     #[Restate\Handler]
     public function run(WorkflowContext $ctx, string $email): string
     {
-        $secret = $ctx->uuid();
+        $secret = $ctx->run('verification token', static fn (): string => bin2hex(random_bytes(16)));
+        $ctx->set('token', $secret);
 
-        // A real application would email a verification link here.
+        // The local log stands in for a mailbox. Never log verification tokens in production.
         $ctx->run('send verification email', static fn () => null);
         $ctx->logger()->info("Verification secret for {$email}: {$secret}");
 
         // Waits durably, for minutes or days, until click() resolves the promise. No PHP process waits meanwhile.
-        if ($ctx->promise('email-link')->value() !== $secret) {
-            throw new TerminalError('Invalid verification link', 400);
-        }
+        $ctx->promise('email-link')->value();
+        $ctx->clear('token');
 
         return "Welcome, {$email}!";
     }
@@ -36,6 +36,11 @@ final class Signup
     #[Restate\Shared]
     public function click(WorkflowSharedContext $ctx, string $secret): void
     {
-        $ctx->promise('email-link')->resolve($secret);
+        $token = $ctx->get('token');
+        if (!is_string($token) || !hash_equals($token, $secret)) {
+            throw new TerminalError('Invalid verification link', 400);
+        }
+
+        $ctx->promise('email-link')->resolve(true);
     }
 }

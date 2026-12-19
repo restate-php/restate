@@ -11,10 +11,8 @@ use Restate\Tests\Integration\Support\HttpResponse;
 use Restate\Tests\Integration\Support\HttpTransportException;
 
 /**
- * The Docker quickstart (examples/quickstart), the way its README walks a user through it: Docker Compose starts
- * Restate, the PHP service and the registration, then each test is a step of the walkthrough, in the README's
- * order, against the ports the README calls. Each step first checks that the README still shows the commands it
- * runs, so the walkthrough and this test change together.
+ * The Docker quickstart (examples/quickstart) as taught in docs/tutorials. Docker Compose starts
+ * Restate, PHP and registration. Check commands alongside the results the lessons promise.
  *
  * RESTATE_PHP_QUICKSTART chooses what the PHP image installs: `local` (compose.local.yaml, the extension and the
  * packages of this checkout, from the image `just test quickstart local` builds) or `released` (PIE and Packagist,
@@ -31,8 +29,6 @@ final class QuickstartTest extends TestCase
 
     /** Restate retries with backoff, and the greeting sleeps five seconds: a call can take a while. */
     private const float CALL_TIMEOUT = 120.0;
-
-    private static ?string $readme = null;
 
     #[\Override]
     public static function setUpBeforeClass(): void
@@ -59,7 +55,7 @@ final class QuickstartTest extends TestCase
         self::compose(['down', '--volumes', '--remove-orphans']);
     }
 
-    /** Step 1: `docker compose up` registered the three services, and `docker compose logs register` shows it. */
+    /** Lesson 1: registration. */
     public function testRegistersTheThreeServices(): void
     {
         self::assertReadmeShows('docker compose up --build -d');
@@ -75,7 +71,7 @@ final class QuickstartTest extends TestCase
         self::assertStringContainsString('"name":"Greeter"', self::compose(['logs', '--no-log-prefix', 'register'], check: true)[1]);
     }
 
-    /** Step 3. The first call can meet a server that is still starting its partitions, so it is retried a while. */
+    /** The first call can meet a server that is still starting its partitions, so it is retried a while. */
     public function testGreetsSarah(): void
     {
         self::assertReadmeShows(<<<'SH'
@@ -99,42 +95,31 @@ final class QuickstartTest extends TestCase
         self::assertSame('{"message":"You said hi to Sarah!"}', $last);
     }
 
-    /** Step 5: the notification fails 7 times out of 10 for Alice, and Restate retries it until it is sent. */
-    public function testRetriesAlicesNotificationUntilItIsSent(): void
+    public function testRetriesAlicesReminderWithoutRepeatingHerNotification(): void
     {
         self::assertReadmeShows(<<<'SH'
             curl localhost:8080/Greeter/greet --json '{"name": "Alice"}'
             SH);
 
+        $before = self::greeterLog();
         self::assertSame('{"message":"You said hi to Alice!"}', self::greet('Alice')->body);
+        $lines = substr(self::greeterLog(), strlen($before));
+        self::assertSame(1, substr_count($lines, '[SIMULATED] Failed to send reminder'));
+        self::assertSame(1, substr_count($lines, 'Notification sent:'));
+        self::assertSame(1, substr_count($lines, 'Reminder sent:'));
     }
 
-    /** Step 6: kill the PHP service while the greeting sleeps; Restate finishes it, with one notification. */
+    /** Lesson 2: kill PHP while the greeting sleeps. */
     public function testFinishesAGreetingThePhpServiceWasKilledIn(): void
     {
-        self::assertReadmeShows(<<<'SH'
-            curl localhost:8080/Greeter/greet/send --json '{"name": "Mary"}'
-            docker compose kill greeter
-            SH);
-        self::assertReadmeShows('docker compose exec restate restate invocations describe inv_');
-        self::assertReadmeShows(<<<'SH'
-            docker compose start greeter
-            curl localhost:8080/restate/invocation/inv_
-            SH);
-        self::assertReadmeShows('docker compose logs greeter | grep inv_');
-
-        $sent = HttpClient::postJson(self::INGRESS . '/Greeter/greet/send', '{"name": "Mary"}');
-        self::assertTrue($sent->isSuccessful(), $sent->body);
-        $id = self::decode($sent->body)['invocationId'] ?? null;
-        self::assertIsString($id, $sent->body);
-
-        // What the README's reader does by pasting both lines at once: the kill comes during the sleep.
-        self::eventually(
-            static fn (): bool => self::countInGreeterLog($id, 'Notification sent') === 1,
-            10.0,
-            static fn (): string => "no notification for {$id}",
-        );
-        self::compose(['kill', 'greeter'], check: true);
+        self::assertReadmeShows('id=$(sh crash.sh)');
+        self::assertReadmeShows('docker compose exec restate restate invocations describe "$id"');
+        self::assertReadmeShows('docker compose start greeter');
+        self::assertReadmeShows('curl "localhost:8080/restate/invocation/$id/attach"');
+        [$code, $stdout, $stderr] = Process::run(['sh', 'crash.sh'], self::environment(), self::directory());
+        self::assertSame(0, $code, $stderr);
+        $id = trim($stdout);
+        self::assertStringStartsWith('inv_', $id);
 
         $description = '';
         self::eventually(static function () use ($id, &$description): bool {
@@ -151,7 +136,7 @@ final class QuickstartTest extends TestCase
         self::assertSame(1, self::countInGreeterLog($id, 'Reminder sent'));
     }
 
-    /** Step 7: a Virtual Object's state, per key. */
+    /** Lesson 3: a Virtual Object's state, per key. */
     public function testCountsPerKey(): void
     {
         self::assertReadmeShows('curl localhost:8080/Counter/mary/add --json 1');
@@ -163,14 +148,13 @@ final class QuickstartTest extends TestCase
         self::assertSame('3', HttpClient::postJson(self::INGRESS . '/Counter/mary/get', null)->body);
     }
 
-    /** Step 8: a Workflow waits for the click with the secret its log shows. */
+    /** Lesson 4: a Workflow waits for a valid click. */
     public function testWaitsForTheSignupClick(): void
     {
         self::assertReadmeShows(<<<'SH'
             curl localhost:8080/Signup/mary/run/send --json '"mary@example.com"'
-            docker compose logs greeter | grep "Verification secret"
             SH);
-        self::assertReadmeShows('curl localhost:8080/Signup/mary/click --json \'"');
+        self::assertReadmeShows('curl localhost:8080/Signup/mary/click --json');
         self::assertReadmeShows('curl localhost:8080/restate/workflow/Signup/mary/attach');
 
         $sent = HttpClient::postJson(self::INGRESS . '/Signup/mary/run/send', '"mary@example.com"');
@@ -184,10 +168,15 @@ final class QuickstartTest extends TestCase
             return $secret !== null;
         }, 30.0, static fn (): string => 'no verification secret in the log');
 
+        self::assertSame(400, HttpClient::postJson(self::INGRESS . '/Signup/mary/click', '"wrong"')->status);
         $clicked = HttpClient::postJson(self::INGRESS . '/Signup/mary/click', (string) json_encode($secret));
         self::assertTrue($clicked->isSuccessful(), $clicked->body);
         $result = HttpClient::get(self::INGRESS . '/restate/workflow/Signup/mary/attach', timeout: self::CALL_TIMEOUT);
         self::assertSame('"Welcome, mary@example.com!"', $result->body);
+        $duplicate = HttpClient::postJson(self::INGRESS . '/Signup/mary/run/send', '"mary@example.com"');
+        $submission = self::decode($duplicate->body);
+        self::assertSame('PreviouslyAccepted', $submission['status']);
+        self::assertSame(self::decode($sent->body)['invocationId'], $submission['invocationId']);
     }
 
     #[\Override]
@@ -203,11 +192,15 @@ final class QuickstartTest extends TestCase
         return HttpClient::postJson(self::INGRESS . '/Greeter/greet', (string) json_encode(['name' => $name]), timeout: self::CALL_TIMEOUT);
     }
 
-    /** The README shows the command (or the start of one, before an invocation id the reader copies). */
+    /** The quickstart lessons show the commands this suite exercises. */
     private static function assertReadmeShows(string $command): void
     {
-        self::$readme ??= (string) file_get_contents(self::directory() . '/README.md');
-        self::assertStringContainsString($command, self::$readme, 'examples/quickstart/README.md no longer shows the command this step runs: change the step with the walkthrough');
+        $lessons = ['first-service', 'durable-execution', 'stateful-counter', 'signup-workflow'];
+        $text = '';
+        foreach ($lessons as $lesson) {
+            $text .= file_get_contents(dirname(__DIR__, 2) . "/docs/tutorials/{$lesson}.md");
+        }
+        self::assertStringContainsString($command, $text, 'Change the quickstart tutorials and the test together.');
     }
 
     private static function countInGreeterLog(string $invocationId, string $message): int
@@ -243,22 +236,24 @@ final class QuickstartTest extends TestCase
      */
     private static function compose(array $arguments, bool $check = false): array
     {
+        $result = Process::run(['docker', 'compose', ...$arguments], self::environment(), self::directory());
+        if ($check && $result[0] !== 0) {
+            self::fail('docker compose ' . implode(' ', $arguments) . " exited {$result[0]}:\n{$result[2]}");
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, string> */
+    private static function environment(): array
+    {
         $source = getenv('RESTATE_PHP_QUICKSTART');
         $files = match ($source === false || $source === '' ? 'local' : $source) {
             'local' => 'compose.yaml:compose.local.yaml',
             'released' => 'compose.yaml',
             default => throw new \RuntimeException('RESTATE_PHP_QUICKSTART is local or released'),
         };
-        $result = Process::run(
-            ['docker', 'compose', ...$arguments],
-            ['COMPOSE_FILE' => $files, 'COMPOSE_PROJECT_NAME' => self::PROJECT],
-            self::directory(),
-        );
-        if ($check && $result[0] !== 0) {
-            self::fail('docker compose ' . implode(' ', $arguments) . " exited {$result[0]}:\n{$result[2]}");
-        }
-
-        return $result;
+        return ['COMPOSE_FILE' => $files, 'COMPOSE_PROJECT_NAME' => self::PROJECT];
     }
 
     /**

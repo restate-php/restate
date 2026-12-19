@@ -4,14 +4,14 @@ A durable step wraps code that talks to the outside world, such as an HTTP reque
 
 ## Running a side effect
 
-Handler code runs again every time Restate replays an invocation (see [The journal and replay](../concepts.md#the-journal-and-replay)). Anything that is not deterministic, or that changes something outside the handler, belongs in `$ctx->run()`:
+Handler code runs again every time Restate replays an invocation (see [The journal and replay](../explanation/journal-and-replay.md)). Anything that is not deterministic, or that changes something outside the handler, belongs in `$ctx->run()`:
 
 ```php
 use Restate\Context;
 use Restate\Service;
 
 // $gateway and $mailer are your payment and mail clients, created elsewhere.
-$payments = Service::new('Payments')
+$payments = Service::new('CardBilling')
     ->handler('charge', static function (Context $ctx, array $order) use ($gateway, $mailer): string {
         $chargeId = $ctx->run('charge-card', static fn (): string => $gateway->charge($order['card'], $order['amount']));
 
@@ -59,7 +59,7 @@ Do that work in the handler, before or after the step, and pass values into the 
 
 The PHP SDK serves Restate's request/response mode: an attempt ends whenever the handler needs something from Restate. Every `$ctx->run()` ends the attempt, because Restate must store the result before the handler may continue. The next attempt replays the journal from the start.
 
-A handler with N sequential steps therefore takes N + 1 attempts, and replay work grows with N². A few dozen steps cost little; a few thousand cost a lot. Batch work into fewer, coarser steps, or split a long loop into child invocations. [Long Journals Cost Quadratic Replay](../serving.md#long-journals-cost-quadratic-replay) has the numbers.
+A handler with N sequential steps therefore takes N + 1 attempts, and replay work grows with N². A few dozen steps cost little; a few thousand cost a lot. Batch work into fewer, coarser steps, or split a long loop into child invocations. [Long Journals Cost Quadratic Replay](../explanation/request-response-model.md#long-journals-cost-quadratic-replay) has the numbers.
 
 ## Retry policies
 
