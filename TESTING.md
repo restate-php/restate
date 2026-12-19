@@ -170,6 +170,8 @@ If a run is killed with `SIGKILL`, remove leftover containers with `docker rm -f
 
 The harness's configuration and command lines are unit-tested without a container runtime in `tests/Unit/Testing/` (`ProcessTest` ends a real `php -S` with its workers, by killing, stopping and signalling it, on Linux and macOS, and pauses a process with SIGSTOP); `TestingWithoutPhpUnitTest` checks that only the PHPUnit trait needs PHPUnit. `HarnessLifecycleTest` exercises the lifecycle controls against a real Restate once each, in a container or as a process. `ExternalEnvironmentTest` connects a second environment, an `ExternalRestate` and an `ExternalEndpoint`, to the shared one's Restate and endpoint: it registers, serves an invocation, refuses the lifecycle calls and leaves both running.
 
+`NamedEndpointsTest` runs `tests/Integration/Support/named-endpoint.php` twice with different environments on separate `php -S` ports. It kills only Payments, waits for the Orders workflow's child invocation to back off, and calls another Orders handler. After Payments restarts, the test attaches to the original workflow and checks the `ChaosRecorder` for a single execution of its reservation.
+
 ### Failure injection
 
 Tests that break things extend `tests/Integration/Support/FaultInjectionTestCase.php`. Its endpoint is the integration endpoint with `RESTATE_PHP_TEST_FAULTS=1` (`IntegrationEndpoint::withFaults()`), a configuration of its own, so the harness starts a second Restate for it and the shared one is never disturbed. What they have to work with:

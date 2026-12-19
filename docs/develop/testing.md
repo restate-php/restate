@@ -55,7 +55,7 @@ final class GreeterTest extends TestCase
 
 All test classes with the same configuration share one environment per PHP process. It starts before the first test that uses it, in about a second once the Restate image is present, and is removed when PHPUnit exits, also after a fatal error, and after Ctrl-C when `ext-pcntl` is loaded.
 
-When a test fails, the trait prints the Restate log and what the endpoint logged during that test.
+When a test fails, the trait prints the Restate log and what each endpoint logged during that test, labelled by name.
 
 Restate keeps state between tests, because the environment is shared. Give each test its own object keys, workflow ids and idempotency keys:
 
@@ -92,7 +92,7 @@ The trait has two methods you can override:
 
 | Method | Default | Override it to |
 | --- | --- | --- |
-| `restateEndpoint(): PhpCliServer\|EndpointContainer\|ExternalEndpoint` | (abstract) | Say what to serve: a script under `php -S`, [your own image](#serving-from-your-own-image), or [an endpoint that already runs](#testing-against-a-running-environment) |
+| `restateEndpoint(): PhpCliServer\|EndpointContainer\|ExternalEndpoint\|array` | (abstract) | Say what to serve: a script under `php -S`, [your own image](#serving-from-your-own-image), [an endpoint that already runs](#testing-against-a-running-environment), or [several named endpoints](#testing-several-endpoints) |
 | `restateContainer(): RestateContainer\|RestateProcess\|ExternalRestate` | `RestateContainer::default()` | Pin another Restate image, configure it, [run Restate as a process](#running-restate-without-containers), or [connect to one that already runs](#testing-against-a-running-environment) |
 
 ## Without PHPUnit
@@ -132,8 +132,54 @@ Everything the environment starts is removed by `stop()`, or at the latest when 
 | `serverVersion()` | Restate's version as its admin API reports it, such as `1.8.1` |
 | `endpointLog($offset = 0)`, `endpointLogSize()` | What the endpoint wrote to stdout and stderr, across restarts. Pass a size you read earlier to get only what follows. |
 | `restateLog($lines = 100)` | The last lines of the Restate log |
-| `dumpLogs($endpointLogOffset = 0)` | Writes both logs to stderr |
+| `dumpLogs($endpointLogOffset = 0)` | Writes the Restate and endpoint log tails to stderr. Pass an offset or the map returned by `endpointLogOffsets()` to read only later endpoint output. |
 | `stop()` | Removes the containers, stops Restate and the endpoint, deletes the scratch directory. Safe to call twice. |
+
+## Testing several endpoints
+
+Use `startWithEndpoints()` when you need separate listeners. For example, `orders.php` serves the `Orders` workflow and `payments.php` serves the `Payments` service. This test takes down Payments, checks that Orders can still answer a query, then brings Payments back and attaches to the original charge:
+
+```php
+<?php
+
+use Restate\Testing\PhpCliServer;
+use Restate\Testing\RestateTestEnvironment;
+
+$env = RestateTestEnvironment::startWithEndpoints([
+    'orders' => PhpCliServer::forScript(__DIR__ . '/orders.php'),
+    'payments' => PhpCliServer::forScript(__DIR__ . '/payments.php'),
+]);
+
+try {
+    $client = $env->ingressClient();
+    $order = 'order-' . bin2hex(random_bytes(8));
+    $payments = $env->endpoint('payments');
+    $payments->kill();
+    try {
+        $sent = $client->serviceClient('Payments')->request('charge', $order)->send();
+        $env->waitForInvocationStatus($sent->invocationId(), 'backing-off');
+        $status = $client->workflowClient('Orders', $order)->request('status')->call();
+    } finally {
+        $payments->start(); // same port, no new registration
+    }
+
+    $receipt = $sent->attach();
+} finally {
+    $env->stop();
+}
+```
+
+For a workflow that makes the charge itself, see [NamedEndpointsTest](../../tests/Integration/NamedEndpointsTest.php). It waits for the child invocation to back off and checks that replay skips a reservation the workflow already journaled.
+
+Pass at least one listener. Use string keys such as `orders` or `payments-v2` (ASCII letters, digits, `_`, `.` and `-`, starting with a letter, digit or `_`). Avoid keys like `'42'` that PHP converts to integers. These names select listeners in your test. Restate routes calls by the services each listener advertises. Give them distinct services; the names neither rename services nor load balance replicas.
+
+You can mix `PhpCliServer`, `EndpointContainer` and `ExternalEndpoint`, or use the same script twice with different `withEnvironment()` values. Each listener has its own address, path, transport and log. The optional second argument selects one Restate server, just as for `start()`. The environment waits for every listener and registers each deployment before returning.
+
+- Use `$env->endpoint('orders')` for `url()`, `port()`, `containerName()`, `isRunning()`, `logSize()`, `log($offset = 0)` and `register('/v2')`. With multiple listeners, unqualified calls such as `$env->endpointUrl()` and `$env->killEndpoint()` throw and list the available names. With one listener they work as before.
+- `kill()`, `start()`, `restart()` and `signal()` affect only that listener and take the same arguments as the [single-endpoint controls](#failure-testing). An external listener refuses them. Ingress, admin queries and Restate lifecycle controls belong to `$env`.
+- For PHPUnit, return the same named array from `restateEndpoint(): array`. The trait uses `RestateTestEnvironment::sharedWithEndpoints()` to share one environment per configuration and PHP process. **All listeners share Restate state across tests.** Use fresh object keys, workflow ids and idempotency keys per test, and restore any listener you stop.
+
+`stop()` and failed starts clean up every listener the harness started. With `ExternalRestate`, successful registrations persist on the server, even if a later registration fails or the harness stops the listener.
 
 ## Configuring the endpoint
 
@@ -399,9 +445,9 @@ For commands of your own (`docker exec`, `docker inspect`):
 
 ## When the environment does not start
 
-Anything that does not start throws `Restate\Testing\TestEnvironmentException`. Its message ends with the tail of the Restate log and of the endpoint log.
+Anything that does not start throws `Restate\Testing\TestEnvironmentException`. An endpoint failure names the listener. The message includes the available Restate and endpoint log tails.
 
-When Restate refuses to register the endpoint, the exception is the subclass `DeploymentRegistrationException`. Its `statusCode()` and `responseBody()` carry Restate's answer, and `deploymentUri()` the URI it was asked to reach.
+When Restate refuses a registration, `registerDeployment()` and `registerEndpoint()` throw `DeploymentRegistrationException`. During startup, get it from the startup exception's `getPrevious()`. Its `statusCode()` and `responseBody()` carry Restate's answer, and `deploymentUri()` the URI it was asked to reach.
 
 The harness cleans up when the PHP process exits. A process killed with SIGKILL (`kill -9`), or interrupted with Ctrl-C without `ext-pcntl`, leaves things behind:
 

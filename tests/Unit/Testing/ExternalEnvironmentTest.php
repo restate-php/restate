@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Restate\Tests\Unit\Testing;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Restate\Tests\Support\Repository;
 use Restate\Testing\ExternalEndpoint;
 use Restate\Testing\ExternalRestate;
 use Restate\Testing\Internal\Process;
+use Restate\Testing\PhpCliServer;
 use Restate\Testing\RestateTestEnvironment;
 use Restate\Testing\TestEnvironmentException;
 
@@ -34,11 +37,17 @@ final class ExternalEnvironmentTest extends TestCase
             $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
             header('Content-Type: application/json');
             if ($path === '/deployments' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-                file_put_contents(__DIR__ . '/registered.json', file_get_contents('php://input') . "\n", FILE_APPEND);
+                $body = file_get_contents('php://input');
+                file_put_contents(__DIR__ . '/registered.json', $body . "\n", FILE_APPEND);
+                if (str_contains($body, '/refused')) {
+                    http_response_code(400);
+                    echo 'bad manifest';
+                    return;
+                }
                 echo '{"id":"dp_stub"}';
             } elseif ($path === '/query') {
                 echo '{"rows":[{"id":"inv_1","status":"completed"}]}';
-            } elseif (in_array($path, ['/health', '/restate/health', '/endpoint/health'], true)) {
+            } elseif (in_array($path, ['/health', '/restate/health', '/endpoint/health', '/refused/health'], true)) {
                 echo '{}';
             } else {
                 http_response_code(404);
@@ -151,6 +160,149 @@ final class ExternalEnvironmentTest extends TestCase
             self::assertStringContainsString("the endpoint is healthy at {$missing}/health", $exception->getMessage());
         }
         self::assertSame([], $this->registrations());
+    }
+
+    public function testNamedEndpointsRegisterIndependentlyAndRequireExplicitSelection(): void
+    {
+        $environment = RestateTestEnvironment::startWithEndpoints([
+            'orders' => ExternalEndpoint::at($this->url),
+            'payments' => ExternalEndpoint::at($this->url . '/endpoint')->withRestateUri('http://payments.test/billing')->withHttp2(),
+        ], ExternalRestate::at($this->url, $this->url));
+
+        try {
+            $payments = $environment->endpoint('payments');
+            self::assertSame($this->url . '/endpoint', $payments->url());
+            self::assertSame('dp_stub', $payments->register('/more'));
+            self::assertSame([
+                ['uri' => $this->url, 'use_http_11' => true, 'force' => true],
+                ['uri' => 'http://payments.test/billing', 'use_http_11' => false, 'force' => true],
+                ['uri' => 'http://payments.test/billing/more', 'use_http_11' => false, 'force' => true],
+            ], $this->registrations());
+
+            foreach ([
+                static fn () => $environment->endpoint('missing'),
+                $environment->endpointUrl(...),
+                $environment->killEndpoint(...),
+                $environment->registerEndpoint(...),
+                $environment->endpointLog(...),
+            ] as $call) {
+                try {
+                    $call();
+                    self::fail('Selected a listener without its name.');
+                } catch (TestEnvironmentException $exception) {
+                    self::assertStringContainsString('orders, payments', $exception->getMessage());
+                }
+            }
+        } finally {
+            $environment->stop();
+        }
+    }
+
+    #[Group('extension')]
+    public function testFailedRegistrationNamesTheListenerAndCleansUpEveryProcess(): void
+    {
+        $server = PhpCliServer::forScript($this->directory . '/router.php')->withWorkers(2);
+        try {
+            RestateTestEnvironment::startWithEndpoints([
+                'first' => $server,
+                'broken' => $server->withPath('/refused'),
+            ], ExternalRestate::at($this->url, $this->url));
+            self::fail('A refused deployment was accepted.');
+        } catch (TestEnvironmentException $exception) {
+            self::assertStringStartsWith('Endpoint "broken":', $exception->getMessage());
+            self::assertStringContainsString('bad manifest', $exception->getMessage());
+            self::assertStringContainsString('Endpoint "first" log', $exception->getMessage());
+            self::assertStringContainsString('Endpoint "broken" log', $exception->getMessage());
+        }
+
+        $uris = array_column($this->registrations(), 'uri');
+        self::assertCount(2, $uris);
+        self::assertFalse(@file_get_contents($uris[0] . '/health'));
+        self::assertFalse(@file_get_contents($uris[1] . '/health'));
+        self::assertTrue($this->stub?->isRunning());
+    }
+
+    #[Group('extension')]
+    public function testSharingIncludesTheScriptAndEnvironmentAndStopLeavesExternalResourcesRunning(): void
+    {
+        $server = PhpCliServer::forScript($this->directory . '/router.php')->withWorkers(2);
+        $other = $this->directory . '/other.php';
+        copy($server->routerScript, $other);
+        $external = ExternalEndpoint::at($this->url);
+        $restate = ExternalRestate::at($this->url, $this->url);
+        $environments = [];
+        try {
+            foreach ([$server, $server->withEnvironment(['ROLE' => 'other']), PhpCliServer::forScript($other)->withWorkers(2)] as $config) {
+                $environments[] = RestateTestEnvironment::sharedWithEndpoints(['existing' => $external, 'local' => $config], $restate);
+            }
+            $ports = array_map(static fn (RestateTestEnvironment $env): int => $env->endpoint('local')->port(), $environments);
+            self::assertCount(3, array_unique($ports));
+            try {
+                $environments[0]->endpoint('existing')->kill();
+                self::fail('The external endpoint could be killed.');
+            } catch (TestEnvironmentException $exception) {
+                self::assertStringContainsString('ExternalEndpoint', $exception->getMessage());
+            }
+        } finally {
+            foreach ($environments as $environment) {
+                $environment->stop();
+                $environment->stop();
+            }
+        }
+        foreach ($environments as $environment) {
+            self::assertFalse($environment->endpoint('local')->isRunning());
+            self::assertTrue($environment->endpoint('existing')->isRunning());
+        }
+    }
+
+    public function testNamedLogTailsOnlyIncludeWhatEachListenerWroteAfterItsOffset(): void
+    {
+        $code = <<<'PHP'
+            require 'vendor/autoload.php';
+            use Restate\Testing\ExternalEndpoint;
+            use Restate\Testing\ExternalRestate;
+            use Restate\Testing\RestateTestEnvironment;
+
+            [, $url, $dir] = $argv;
+            $env = RestateTestEnvironment::startWithEndpoints([
+                'orders' => ExternalEndpoint::at($url)->withLogFile($dir . '/endpoint.log'),
+                'payments' => ExternalEndpoint::at($url . '/endpoint')->withLogFile($dir . '/restate.log'),
+            ], ExternalRestate::at($url, $url));
+            $offsets = $env->endpointLogOffsets();
+            file_put_contents($dir . '/endpoint.log', "order placed\n", FILE_APPEND);
+            file_put_contents($dir . '/restate.log', "payment taken\n", FILE_APPEND);
+            $env->dumpLogs($offsets);
+            PHP;
+        [$exit, , $logs] = Process::run([PHP_BINARY, '-r', $code, $this->url, $this->directory], workingDirectory: Repository::ROOT);
+        self::assertSame(0, $exit, $logs);
+        self::assertMatchesRegularExpression('/Endpoint "orders" log .*\\norder placed\\n/', $logs);
+        self::assertMatchesRegularExpression('/Endpoint "payments" log .*\\npayment taken\\n/', $logs);
+        self::assertStringNotContainsString('line 1', $logs);
+        self::assertStringNotContainsString('line 2', $logs);
+    }
+
+    #[Group('extension')]
+    public function testProcessExitStopsAllListenersAndRemovesTheScratchDirectory(): void
+    {
+        $code = <<<'PHP'
+            require 'vendor/autoload.php';
+            use Restate\Testing\ExternalRestate;
+            use Restate\Testing\PhpCliServer;
+            use Restate\Testing\RestateTestEnvironment;
+
+            [, $url, $dir] = $argv;
+            $server = PhpCliServer::forScript($dir . '/router.php')->withWorkers(2);
+            RestateTestEnvironment::startWithEndpoints(['a' => $server, 'b' => $server], ExternalRestate::at($url, $url));
+            PHP;
+        [$exit, , $error] = Process::run([PHP_BINARY, '-d', "sys_temp_dir={$this->directory}", '-r', $code, $this->url, $this->directory], workingDirectory: Repository::ROOT);
+        self::assertSame(0, $exit, $error);
+        $uris = array_column($this->registrations(), 'uri');
+        self::assertCount(2, array_unique($uris));
+        foreach ($uris as $uri) {
+            self::assertFalse(@file_get_contents($uri . '/health'));
+        }
+        self::assertSame([], glob($this->directory . '/restate-php-test-*'));
+        self::assertTrue($this->stub?->isRunning());
     }
 
     public function testAnExternalRestateThatDoesNotAnswerFailsTheStartWithItsUrl(): void
