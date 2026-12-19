@@ -12,6 +12,7 @@ $finder = PhpCsFixer\Finder::create()
         __DIR__ . '/tests',
     ])
     ->name('*.php')
+    ->exclude(['vendor', 'var'])
     ->ignoreDotFiles(true)
     ->ignoreVCS(true)
     ->append([__DIR__ . '/extension/restate.stub.php']);

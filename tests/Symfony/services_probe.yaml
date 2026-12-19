@@ -1,0 +1,5 @@
+restate:
+    workers:
+        probe:
+            services: [App\Probe]
+            logger: App\ProbeLogger

@@ -253,8 +253,8 @@ composer require symfony/serializer symfony/property-access symfony/property-inf
 
 The adapter denormalizes handler input, which is whatever the caller sent. Use Symfony Serializer 6.4.50+ or 7.4.23+;
 earlier versions let a request read server files through `DataUriNormalizer` or uploaded-file denormalization, and reach
-`#[Ignore]`d properties through dotted keys. The SDK is tested with 6.4 and 7.4; 8.x is not tested (if you use it, take
-8.1.11 or newer).
+`#[Ignore]`d properties through dotted keys. For 8.x use 8.1.11 or newer. The [Symfony bundle](../symfony.md)
+can use the application's serializer on a per-worker basis.
 
 ```php
 use Restate\Bridge\Symfony\SymfonyJsonPayloadAdapter;

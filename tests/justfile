@@ -157,6 +157,26 @@ quickstart source='local' *phpunit:
     esac
     RESTATE_PHP_QUICKSTART={{ quote(source) }} exec vendor/bin/phpunit --testsuite quickstart "$@"
 
+[doc("Isolated Symfony ingress and hosting installs with the two-worker PHPUnit example")]
+symfony version='8.*': host-extension
+    bash tests/Symfony/install.sh {{ quote(version) }}
+
+[doc("Symfony checkout and single-thread FrankenPHP lifecycle in Compose: local or released")]
+[script('bash')]
+symfony-example source='local':
+    set -euo pipefail
+    case {{ quote(source) }} in
+        local)
+            if [ "${RESTATE_PHP_TEST_SKIP_BUILD:-0}" != 1 ]; then
+                bash bin/build-image.sh frankenphp-extension restate-symfony-frankenphp:local
+                docker build -f tests/Symfony/Dockerfile -t restate-symfony-base:local .
+            fi
+            ;;
+        released) ;;
+        *) echo "symfony-example: expected local or released" >&2 && exit 64 ;;
+    esac
+    bash tests/Symfony/walkthrough.sh {{ quote(source) }}
+
 # Java 25 from the dev shell; arguments: [server] [basic|full], see bin/conformance-local.sh.
 [doc("Build a test-services image and run the Restate SDK conformance suite against it; arguments go to bin/conformance-local.sh")]
 [positional-arguments]

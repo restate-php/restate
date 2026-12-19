@@ -146,7 +146,11 @@ Test support (`tests/Support/Workload/`): realistic request bodies, journals as 
 
 ### Package
 
-One of the Composer packages the SDK is released as, all developed in this repository under `packages/<name>/` and released together at one version (they require each other with `self.version`): `restate/sdk` (serving; requires the extension), `restate/common` (the types the others share: serdes, targets, terminal errors, the JSON Value Mapping, `Reflection\HandlerSerdes`), `restate/ingress`, `restate/testing`; `restate/ext-restate` is the name reserved for the extension's PIE package. Namespaces do not follow packages: `restate/common` and `restate/sdk` both map `Restate\`. The repository root (`restate/monorepo`) is development-only and replaces them all. Each package's `composer.json` lists exactly what its code uses (`just check-packages`). See `docs/decisions/0029-package-split.md`.
+One of the Composer packages the SDK is released as, all developed in this repository under `packages/<name>/` and released together at one version (they require each other with `self.version`): `restate/sdk` (serving; requires the extension), `restate/common` (the types the others share: serdes, targets, terminal errors, the JSON Value Mapping, `Reflection\HandlerSerdes`), `restate/ingress`, `restate/symfony-bundle`, `restate/testing`; `restate/ext-restate` is the name reserved for the extension's PIE package. Namespaces do not follow packages: `restate/common` and `restate/sdk` both map `Restate\`. The repository root (`restate/monorepo`) is development-only and replaces them all. Each package's `composer.json` lists exactly what its code uses (`just check-packages`). See `docs/decisions/0029-package-split.md`.
+
+### Symfony Worker
+
+A named group of whole Restate services served on one private listener and deployed together. The bundle assigns unplaced services to `default`. Each worker version has its own deployment address; replicas and PHP threads behind it serve the same manifest. See [Symfony](docs/symfony.md).
 
 ### Extension Backend
 

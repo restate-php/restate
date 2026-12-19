@@ -1,0 +1,19 @@
+{
+	admin off
+	auto_https off
+	frankenphp {
+		php_ini display_errors Off
+		php_ini log_errors On
+		php_ini enable_post_data_reading 0
+		worker {
+			file /app/bin/restate.php
+			num {$WORKER_THREADS:2}
+		}
+	}
+}
+
+:9080 {
+	root * /app/bin
+	rewrite * /restate.php
+	php
+}

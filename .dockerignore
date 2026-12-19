@@ -9,6 +9,9 @@ dist/
 extension/target/
 var/
 vendor/
+examples/symfony/vendor/
+examples/symfony/var/
+examples/symfony/composer.lock
 **/*.log
 # nix build
 result

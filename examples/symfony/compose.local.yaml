@@ -1,0 +1,5 @@
+services:
+    web:
+        build:
+            args:
+                PHP_RESTATE: restate-symfony-base:local

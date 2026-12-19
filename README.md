@@ -176,6 +176,7 @@ and register `http://host.docker.internal:9080`: inside the container, `localhos
 | `restate/ext-restate` | `pie install restate/ext-restate` | The PHP extension, needed wherever services are served |
 | `restate/sdk` | `composer require restate/sdk` | Writing and serving services |
 | `restate/ingress` | `composer require restate/ingress` | Calling services from your application, without the extension |
+| `restate/symfony-bundle` | `composer require restate/symfony-bundle` | [Symfony](docs/symfony.md) ingress and optional named workers |
 | `restate/testing` | `composer require --dev restate/testing` | Integration tests against a real Restate server |
 
 [PIE](https://github.com/php/pie) installs a prebuilt extension on [supported platforms](#compatibility).

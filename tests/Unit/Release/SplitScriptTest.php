@@ -23,6 +23,7 @@ final class SplitScriptTest extends TestCase
         'packages/common' => 'common',
         'packages/ingress' => 'ingress',
         'packages/sdk' => 'sdk',
+        'packages/symfony-bundle' => 'symfony-bundle',
         'packages/testing' => 'testing',
     ];
 
@@ -121,8 +122,8 @@ final class SplitScriptTest extends TestCase
         [$exitCode, $stdout, $stderr] = $this->split(['publish', '--version', '0.1.0', '--remote', $this->remote]);
         self::assertSame(0, $exitCode, $stderr);
         self::assertSame($commits, self::published($stdout));
-        self::assertSame(5, substr_count($stdout, 'main up to date; tag'));
-        self::assertSame(5, substr_count($stdout, 'already there'));
+        self::assertSame(count(self::REPOSITORIES), substr_count($stdout, 'main up to date; tag'));
+        self::assertSame(count(self::REPOSITORIES), substr_count($stdout, 'already there'));
         self::assertSame($remotes, $this->remotes());
     }
 
@@ -164,7 +165,7 @@ final class SplitScriptTest extends TestCase
         $remotes = $this->remotes();
         [$exitCode, $stdout] = $this->split(['publish', '--remote', $this->remote]);
         self::assertSame(0, $exitCode);
-        self::assertSame(5, substr_count($stdout, "main up to date\n"));
+        self::assertSame(count(self::REPOSITORIES), substr_count($stdout, "main up to date\n"));
         self::assertSame($remotes, $this->remotes());
     }
 
