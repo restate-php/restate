@@ -50,8 +50,13 @@ function signatures(ReflectionClass $type): string
         if ($member->isInternal()) {
             continue;
         }
+        // PHP 8.4 reflects fluent returns as "self"; 8.5+ resolves the declaring class.
+        $returnType = (string) $member->getReturnType();
+        if ($returnType === 'self') {
+            $returnType = $type->name;
+        }
         $lines[] = $prefix . $member->name . '(' . implode(', ', array_map(parameter(...), $member->getParameters())) . ')'
-            . ($member->hasReturnType() ? ': ' . $member->getReturnType() : '');
+            . ($returnType !== '' ? ': ' . $returnType : '');
     }
     sort($lines);
 
