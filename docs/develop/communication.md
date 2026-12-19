@@ -19,12 +19,12 @@ final class Onboarding
     public function welcome(Context $ctx, string $name): string
     {
         // A Basic Service: name the service and the handler.
-        $greeting = $ctx->serviceClient('Greeter')->request('greet', $name)->call();
+        $greeting = $ctx->serviceClient('Greeter')->request('greet', ['name' => $name])->call();
 
         // A Virtual Object or a Workflow: also name the key.
         $count = $ctx->objectClient('Counter', $name)->request('add', 1)->call();
 
-        return "{$greeting} (visit {$count})";
+        return "{$greeting['message']} (visit {$count})";
     }
 }
 ```
@@ -38,7 +38,7 @@ To start several calls and wait for them together, use `callFuture()` instead of
 ```php
 // Inside a handler: $ctx is its Context.
 $futures = [
-    'en' => $ctx->serviceClient('Greeter')->request('greet', 'Mary')->callFuture(),
+    'en' => $ctx->serviceClient('Greeter')->request('greet', ['name' => 'Mary'])->callFuture(),
     'fr' => $ctx->serviceClient('Translator')->request('greet', 'Marie')->callFuture(),
 ];
 $greetings = $ctx->all($futures); // ['en' => …, 'fr' => …]
@@ -67,7 +67,7 @@ $handle = $ctx->objectClient('Counter', 'alice')->request('add', 3)->send();
 ```php
 // Inside a handler: $ctx is its Context.
 $ctx->workflowClient('Checkout', 'order-1')
-    ->request('run', ['sku' => 'book'])
+    ->request('run', ['product' => 'book', 'quantity' => 2])
     ->sendAfter(500);
 ```
 
@@ -104,8 +104,7 @@ Serializers are covered in [Serialization](serialization.md#custom-serializers).
 ```php
 // Inside a handler: $ctx is its Context.
 $checkout = $ctx->workflowClient('Checkout', 'order-1');
-$checkout->submit(['sku' => 'book']);
-$checkout->request('approve', ['status' => 'approved'])->send();
+$checkout->submit(['product' => 'book', 'quantity' => 2]);
 $receipt = $checkout->attach()->output();
 ```
 
@@ -119,7 +118,7 @@ Every client request ends in one of the context's own methods: `$ctx->call()`, `
 use Restate\Target;
 
 // Inside a handler: $ctx is its Context.
-$greeting = $ctx->call(Target::service('Greeter', 'greet'), 'Mary');
+$greeting = $ctx->call(Target::service('Greeter', 'greet'), ['name' => 'Mary']);
 $future = $ctx->callFuture(Target::object('Counter', 'alice', 'get'), null);
 $handle = $ctx->send(Target::object('Counter', 'alice', 'add'), 3, idempotencyKey: 'add-3');
 $later = $ctx->sendAfter(Target::service('Mailer', 'remind'), 'mary@example.com', 60_000, headers: ['x-trace-id' => 'trace-1']);
@@ -137,7 +136,7 @@ use Restate\Target;
 // Inside a handler: $ctx is its Context.
 $receipt = $ctx->genericCall(
     Target::service('Payments', 'charge'),
-    ['amount' => 1200],
+    'order-1',
     CallOptions::idempotencyKey('charge-order-1')->withHeader('x-trace-id', 'trace-1'),
 );
 
@@ -166,13 +165,13 @@ Both option classes start from a static constructor and chain `with…()` method
 
 ## Idempotency keys and headers
 
-An idempotency key makes a request run once. Restate runs the first call or send with a given key for a target, and answers every repeat with the first one's result instead of running the handler again. It keeps the key for a retention period, set per service or handler with `InvocationConfiguration(idempotencyRetentionMillis: …)` ([Service configuration](services.md#service-configuration)).
+An idempotency key makes a request run once. Restate runs the first call or send with a given key for a target, and answers every repeat with the first one's result instead of running the handler again. It keeps the key for a retention period, set per service or handler with `InvocationConfiguration(idempotencyRetentionMillis: …)` ([Service configuration](../reference/service-configuration.md)).
 
 ```php
-// Inside a handler: $ctx is its Context; $order is the order being paid.
+// Inside a handler: $ctx is its Context; $orderId is the order being paid.
 $ctx->serviceClient('Payments')
-    ->request('charge', $order)
-    ->idempotencyKey('charge-' . $order['id'])
+    ->request('charge', $orderId)
+    ->idempotencyKey('charge-' . $orderId)
     ->call();
 ```
 
@@ -183,7 +182,7 @@ Headers travel with the request to the callee, which reads them from `$ctx->requ
 ```php
 // Inside a handler: $ctx is its Context.
 $message = $ctx->serviceClient('Greeter')
-    ->request('greet', 'Mary')
+    ->request('greet', ['name' => 'Mary'])
     ->header('x-trace-id', 'trace-1')
     ->call();
 ```

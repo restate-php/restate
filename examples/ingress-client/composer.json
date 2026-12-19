@@ -1,0 +1,10 @@
+{
+  "name": "restate/ingress-example",
+  "description": "Call the Restate PHP quickstart from a CLI without loading the Restate extension.",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "guzzlehttp/guzzle": "^7.9",
+    "restate/ingress": "^0.1"
+  }
+}

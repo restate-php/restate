@@ -1,5 +1,7 @@
 # Restate for Symfony
 
+> **Preview on main.** The bundle is not in v0.1.0. [Run the checkout from source](https://github.com/restate-php/restate/blob/main/docs/tutorials/symfony-checkout.md). The Composer command below applies after the first stable bundle release.
+
 Autowire `Restate\Ingress\IngressClient` in a Symfony 7.4 or 8.x application. Serve attributed Basic Services, Virtual Objects and Workflows on dedicated HTTP listeners using the same kernel and compiled container.
 
 ```shell

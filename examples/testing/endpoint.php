@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * The service under test: the same entrypoint production serves (here a Greeter and a Counter). The test harness runs
+ * The service under test: the same entrypoint production serves (here Hello and a Counter). The test harness runs
  * it with `php -S` and the Restate extension loaded; see GreeterTest.php next to it.
  */
 
@@ -15,7 +15,7 @@ use Restate\VirtualObject;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
-$greeter = Service::new('Greeter')
+$greeter = Service::new('Hello')
     ->handler('greet', static fn (Context $ctx, string $name): string => "Hello {$name}");
 
 $counter = VirtualObject::new('Counter')

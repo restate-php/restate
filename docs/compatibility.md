@@ -8,9 +8,9 @@ The Restate PHP extension (module `restate`, `ext-restate` to Composer, `restate
 
 | Version | `restate-sdk-shared-core` | Contract version | PHP versions | Prebuilt binaries | Restate server versions tested |
 | --- | --- | --- | --- | --- | --- |
-| 0.1.0 (unreleased) | 8.7.2 | 1 | 8.4, 8.5, 8.6 (NTS and ZTS) | Linux x86_64 and arm64, glibc 2.28+ and musl | 1.8.1 |
+| [0.1.0](https://github.com/restate-php/restate/releases/tag/v0.1.0) | 8.7.2 | 1 | 8.4, 8.5, 8.6 (NTS and ZTS) | Linux x86_64 and arm64, glibc 2.28+ and musl | 1.8.1 |
 
-The newest row is the version in the tree.
+The table lists released versions. The [v0.1.0 tree](https://github.com/restate-php/restate/tree/v0.1.0) contains the SDK, common types, ingress, testing and extension. **Preview on main:** the [Symfony bundle](symfony.md) and [named test endpoints](how-to/testing/multiple-endpoints.md) require a source checkout. They are absent from v0.1.0.
 
 **Matching the SDK and the extension.** `restate/sdk` requires the extension of its own minor version (`~X.Y.0`, now `~0.1.0`). So any patch release of the SDK works with any patch release of the extension of the same minor version. Composer enforces this when you install the SDK.
 
@@ -31,17 +31,17 @@ The packages and the extension support PHP 8.4, 8.5 and 8.6, NTS and ZTS:
 | --- | --- | --- | --- |
 | 8.4 | Supported, most tested | Supported | Every suite runs on 8.4 NTS; the integration and worker suites on 8.4 ZTS under FrankenPHP. |
 | 8.5 | Supported | Supported | Less tested |
-| 8.6 | Supported | Supported | Least tested. PHP 8.6's official images are ZTS (`php:8.6-cli-*`, `php:8.6-fpm-*`), except the NTS CLI variant `php:8.6-nts-*`. Under `php -S`, raise `post_max_size` ([PHP settings](serving.md#php-settings)). |
+| 8.6 | Supported | Supported | Least tested. PHP 8.6's official images are ZTS (`php:8.6-cli-*`, `php:8.6-fpm-*`), except the NTS CLI variant `php:8.6-nts-*`. Under `php -S`, raise `post_max_size` ([PHP settings](reference/php-settings.md)). |
 
 Prebuilt extension binaries, which PIE installs, exist for:
 
 | Platform | Prebuilt binary | Notes |
 | --- | --- | --- |
 | Linux x86_64, glibc 2.28 or newer | Yes | Where every suite runs |
-| Linux arm64, glibc 2.28 or newer | Yes | Only the extension's own suite runs on arm64 |
+| Linux arm64, glibc 2.28 or newer | Yes | CI covers the extension, quickstart and selected runtime and conformance jobs on arm64 |
 | Linux x86_64 and arm64, musl (Alpine) | Yes | Needs `libgcc` (`apk add libgcc`) |
 | Linux with glibc older than 2.28 | No | [Build from source](installation.md#building-from-source) |
-| macOS | No | Untested. [Build from source](installation.md#building-from-source) or [use Nix](installation.md#with-nix); CI builds the module there and runs the extension's own checks, but no SDK suite. |
+| macOS | No | [Build from source](installation.md#building-from-source) or [use Nix](installation.md#with-nix); CI builds the module there and runs the extension checks and the `php -S` integration suite using native Restate. |
 | Windows | No | Not supported |
 | Debug builds of PHP | No | [Build from source](installation.md#building-from-source) |
 

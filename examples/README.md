@@ -1,30 +1,63 @@
-# Examples
+# Choose an example
 
-| Example | What it shows | Runs as is? |
+## Tutorial projects
+
+| Project | Entry point | Learn by doing |
 | --- | --- | --- |
-| [`quickstart/`](quickstart/README.md) | A Basic Service, a Virtual Object and a Workflow, with a Restate server in Docker Compose, and a walkthrough of durable execution: steps, timers, retries, a crash mid-request, state, a workflow waiting for an event | Yes, a standalone project; start here |
-| [`testing/`](testing) | An integration test of an endpoint with the [test harness](../docs/develop/testing.md) and PHPUnit | Yes, in this repository: it is part of the integration suite (`just test integration php-cli`) |
-| [`symfony/`](symfony/README.md) | A checkout Workflow across two [Symfony workers](../docs/symfony.md) and a web application | Standalone Docker Compose project; `just test symfony-example local` uses this checkout |
-| [`greeter.php`](greeter.php) | A Basic Service defined with the builder API | Yes, in this repository (see below) |
-| [`attribute-greeter.php`](attribute-greeter.php) | A Basic Service defined with attributes, with documentation and metadata | Yes, in this repository |
-| [`psr-endpoint-handler.php`](psr-endpoint-handler.php) | `Endpoint::psr()`: the endpoint as a PSR-15 request handler | Snippet: your framework provides the request and the response factory |
-| [`slim-psr-endpoint.php`](slim-psr-endpoint.php), [`mezzio-psr-endpoint.php`](mezzio-psr-endpoint.php) | Routing to the PSR-15 handler from Slim and Mezzio | Snippets: the framework calls are commented out |
-| [`symfony-json-payloads.php`](symfony-json-payloads.php), [`valinor-json-payloads.php`](valinor-json-payloads.php) | DTO payloads through the Symfony Serializer and Valinor adapters, with attribute and builder services | Snippets: they build an endpoint but don't serve it |
+| [Quickstart](quickstart/README.md) | Docker Compose, no local PHP | [Build a handler](../docs/tutorials/first-service.md), [recover a greeting](../docs/tutorials/durable-execution.md), [change state](../docs/tutorials/stateful-counter.md), [verify an email](../docs/tutorials/signup-workflow.md) |
+| [Checkout](checkout/README.md) | Native PHP in this checkout | [Charge an order and compensate a decline](../docs/tutorials/checkout.md) |
+| [Testing](testing/README.md) | PHPUnit in this checkout | [Write an integration test](../docs/tutorials/testing-services.md) |
+| [Symfony](symfony/README.md) | Docker Compose, source preview | [Interrupt a payments worker](../docs/tutorials/symfony-checkout.md) |
 
-The guides explain each topic: [Services](../docs/develop/services.md), [Serving](../docs/serving.md) for the PSR-15
-handler, and [Serialization](../docs/develop/serialization.md#symfony-and-valinor-adapters) for the adapters.
+## Task examples
 
-## Running the single-file examples
+| Example | Related guide |
+| --- | --- |
+| [Standalone ingress client](ingress-client/README.md) | [Call the quickstart from PHP](../docs/how-to/communication/ingress.md) |
+| [Review workflow](external-events/README.md) | [Collect an approval or a webhook](../docs/how-to/workflows/approval.md) |
+| [Shipping quotes](concurrency/README.md) | [Run calls in parallel](../docs/how-to/communication/concurrency.md) |
+| [Symfony Serializer and Valinor](serialization/README.md) | [Map DTOs and publish schemas](../docs/how-to/serialization/payloads.md) |
+| [PHP-FPM, FrankenPHP and PSR-15](serving/README.md) | [Choose a server](../docs/serving.md#entrypoint-decision-table) |
+| [Builder](greeter.php) and [attributes](attribute-greeter.php) | [Define `Hello/greet`](../docs/how-to/services/define.md) |
 
-They load this repository's autoloader, so run them from a checkout, in the dev shell
-([CONTRIBUTING.md](../CONTRIBUTING.md)):
+**Contracts:** `Hello/greet` takes `"Mary"` and returns `"Hello Mary"`. `Greeter/greet` takes
+`{"name":"Mary"}` and returns `{"message":"You said hi to Mary!"}`. `Signup/{key}/click` takes a token
+string. Both checkout projects use `Checkout/{orderId}/run` with `{"product":"book","quantity":2}`
+and `Payments/charge` with a string order ID. [Ingress reference](../docs/ingress-client.md).
+
+## Run a native example
+
+Use the [development shell](../CONTRIBUTING.md) on Linux or macOS with Git, curl 7.82+ and free
+ports 8080, 9070 and 9080. Run `composer install` from the repository root. Start a fresh Restate
+server for each example, in its own temporary directory:
 
 ```bash
-composer install
-just extension build  # extension/target/debug/restate.so
-php -d extension=extension/target/debug/restate.so -d display_errors=0 -d enable_post_data_reading=0 \
-    -S 0.0.0.0:9080 examples/greeter.php
+data=$(mktemp -d)
+(cd "$data" && restate-server)
 ```
 
-Then register `http://localhost:9080` with a Restate server and call `Greeter/greet`, as in the
-[README](../README.md#without-docker).
+In another dev shell at the repository root, run the example's `just example` command, e.g.:
+
+```bash
+just example greeter.php
+```
+
+In a third terminal register the running endpoint once. Confirm its service names in the response:
+
+```bash
+curl -fsS localhost:9070/deployments --json '{"uri":"http://127.0.0.1:9080","use_http_11":true}'
+```
+
+For `greeter.php` or `attribute-greeter.php`, check the response:
+
+```bash
+curl localhost:8080/Hello/greet --json '"Mary"'   # "Hello Mary"
+```
+
+For other examples use the calls in their README. Stop both servers with Ctrl-C and remove the temporary data
+directory when done. `just test examples` runs the native examples with isolated servers and automatic cleanup.
+
+## Snippets
+
+The [Slim and Mezzio route snippets](../docs/how-to/deployment/psr-15.md) require the host framework.
+The [PSR-15 endpoint](psr-endpoint-handler.php) itself is runnable.

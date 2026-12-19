@@ -8,7 +8,7 @@ use Restate\Service;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$greeter = Service::new('Greeter')
+$greeter = Service::new('Hello')
     ->handler('greet', static fn (Context $ctx, string $name): string => "Hello {$name}");
 
 // Needs the Restate PHP extension loaded (php -d extension=…); see docs/serving.md.

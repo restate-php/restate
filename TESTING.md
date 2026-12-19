@@ -5,7 +5,7 @@ Run everything inside the dev shell ([CONTRIBUTING.md](CONTRIBUTING.md#setting-u
 ## Before every commit
 
 ```bash
-just check                     # cs + analyse + workflow/shell lint + unit tests + packages + cargo fmt/clippy/test
+just check                     # cs + analyse + lint + docs + unit tests + packages + cargo fmt/clippy/test
 just test integration php-cli  # real Restate server, real extension
 ```
 
@@ -16,12 +16,14 @@ just test integration php-cli  # real Restate server, real extension
 | Code style | `just cs` (`php-cs-fixer fix --dry-run --diff`; fix with `just cs-fix`) |
 | Static analysis | `just analyse` (PHPStan level 8 with `phpstan-strict-rules` and `phpstan-phpunit` over `packages/`, `bin/check-packages.php` and `tests/`, plus the public API boundary rule in `tests/PHPStan/`, see [Public API Boundary](docs/decisions/0016-public-api-boundary.md)) |
 | Workflows and scripts | `just lint` (`actionlint` on `.github/workflows/`, `shellcheck` on the shell scripts, `just --fmt --check` on every justfile) |
+| Documentation | `just docs` (links, PHP examples and the signature index) |
 | Unit tests | `just test unit` (builds the extension, then runs the `unit` suite) |
 | Release split | `just test release` (the `release` group, which `just test unit` leaves out: `bin/split.sh` on a throwaway monorepo, pushing to local bare repositories; a release, a re-run, the next release, a push to `main`, a release of a commit later pushes passed, and the runs that must stop; see [Release](docs/decisions/0031-release.md)) |
 | Packages | `just check-packages` (`bin/check-packages.php` with the extension loaded: `composer validate --strict` per package, each package's code against its `composer.json` with `shipmonk/composer-dependency-analyser`, the root `composer.json` against the packages, and nothing declared in the extension's namespace `Restate\Extension\`; see [Package Split](docs/decisions/0029-package-split.md)) |
 | Rust | `just extension check` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` for every crate) |
 
-`just test integration php-cli` needs a container runtime and is not part of `just check`. Docs-only changes may skip it.
+`just test integration php-cli` uses a container by default. Set `RESTATE_PHP_TEST_RESTATE=process` for a native run.
+It is separate from `just check`. For changes to guides or projects, see [Documentation and examples](#documentation-and-examples).
 
 ## Unit tests
 
@@ -140,10 +142,10 @@ How it works:
 - By default the endpoint is a `PhpCliServer`: `php -d extension=… -S` with `PHP_CLI_SERVER_WORKERS=8` and the harness's ini defaults (`display_errors=0`, `log_errors=1`, `enable_post_data_reading=0`: PHP's messages go to the endpoint log, never into a response), serving `tests/Integration/Support/endpoint.php`. That router builds the endpoints of `IntegrationEndpoints.php` for each request: the services listed once in `services.php` (shared with any other script that serves them, such as a worker loop) and their configuration, plus the `/state-preload` endpoint, all behind the fault injector (see [Failure injection](#failure-injection)). The harness finds the extension in `RESTATE_PHP_EXTENSION_PATH`, else `extension/target/debug/` (then `release/`). Before starting the server, it builds an endpoint once in a throwaway PHP process with the same settings, so an extension that does not load or does not match the package fails the run with its own error.
 - With `RESTATE_PHP_TEST_SERVER=frankenphp` the endpoint is an `EndpointContainer` instead (see [FrankenPHP](#frankenphp-thread-safe-build)), serving the same router script from the repository mounted at `/app`. Its port is published on the bind address, so Restate reaches it the same way. The PHP-FPM values (`nginx-fpm`, `nginx-fpm-h2c`, `caddy-fpm`) do the same with the PHP-FPM image ([Serving](#serving-large-bodies-php-fpm-and-front-door-hazards)).
 - Restate runs in a container by default (`RESTATE_PHP_TEST_RESTATE=container`), with plain `docker run` (no Compose, no `socat`, no Testcontainers), `--add-host host.docker.internal:host-gateway`, and its ports published on `127.0.0.1` ports the harness chose (free ones, retried with new ones if another process takes one before the container binds it; explicit mappings survive a restart). It works unchanged with Docker and with rootless podman (through `docker`, else `podman`, on `PATH`). Without either the suite fails; it never skips. The harness waits for Restate's health endpoints and for an admin SQL query to succeed (the partition is running) before it registers the endpoint.
-- With `RESTATE_PHP_TEST_RESTATE=process` (`RESTATE_PHP_TEST_RESTATE=process just test integration php-cli`, or any other server), Restate is a `RestateProcess` instead: `restate-server` from the dev shell (nix-restate's `restate-bin`, at the version of `RestateContainer::DEFAULT_IMAGE`) as a process of the harness, with a fresh data directory, three free loopback ports and the same defaults, and none of the shell's `RESTATE_…` variables ([Native Restate for the Test Harness](docs/decisions/0038-native-restate-for-the-test-harness.md)). Nothing needs Docker, and Restate reaches the endpoint on loopback, so `php -S` listens on `127.0.0.1`. Every test runs against either kind, the lifecycle controls and the tests that start a Restate of their own (`IntegrationRestate`) included. `examples/testing` shows the default, a container, so with `process` the recipe runs `tests/Integration` without it. CI runs it on macOS, whose runners have no Docker.
+- With `RESTATE_PHP_TEST_RESTATE=process`, the harness runs the dev shell's `restate-server` as a `RestateProcess` with a fresh data directory, three free loopback ports and none of the shell's `RESTATE_…` variables ([Native Restate for the Test Harness](docs/decisions/0038-native-restate-for-the-test-harness.md)). Restate reaches the endpoint on loopback, so `php -S` listens on `127.0.0.1`. CI runs the same integration suite this way on macOS, without Docker.
 - The endpoint is registered through the admin API (`POST /deployments`). `StatePreloadTest` registers a second deployment, the part of `endpoint.php` served under `/state-preload`, with `registerEndpoint('/state-preload')`. When a test fails, the Restate log (the container's, or the process's output) and the endpoint log written during that test are printed to stderr. The containers, the servers, and the run's scratch directories are always removed at exit, including after a fatal error or Ctrl-C.
 - The PHPUnit group `runtime` marks the tests whose behaviour depends on the runtime: the serving path (request bodies, headers, HTTP/1.1 and h2c through the front door), output and error display, the process and worker lifecycle (kills, `exit()`, time and memory limits, worker isolation), identity headers. CI runs the whole suite under `php -S` and, on every other runtime, `just test integration <server> --group runtime` with the conformance suite ([CI](#ci)); a new test that is about the runtime needs the group, on its class (PHPUnit 13 refuses groups on parent classes) or on the method.
-- `examples/testing/GreeterTest.php` uses the harness exactly as [Testing](docs/develop/testing.md) shows a user doing it: its own entrypoint, a second Restate container, Guzzle through `ingressClient()`.
+- `examples/testing/GreeterTest.php` uses the [public harness](docs/develop/testing.md): its own entrypoint, a second Restate process or container, and Guzzle through `ingressClient()`.
 
 **The endpoint binds to `0.0.0.0` by default with a Restate container**, because a server bound to `127.0.0.1` is not reachable from the container. This exposes the test endpoint on your LAN for the duration of the run. Set `RESTATE_PHP_TEST_BIND` to a narrower address that the container can still reach through `host.docker.internal` if that matters on your network, or run Restate as a process (`RESTATE_PHP_TEST_RESTATE=process`), which reaches the endpoint on `127.0.0.1`.
 
@@ -548,6 +550,16 @@ The unit and extension suites cover the bundle's compiler pass, compiled kernels
 
 `just test symfony-example local` runs the checkout walkthrough on ports 18000, 18080 and 19070 with this checkout's packages and ZTS extension. It stops and restarts payments and runs a separate single-thread FrankenPHP lifecycle probe. `released` tests PIE and Packagist instead. See `.github/workflows/symfony.yaml`.
 
+## Documentation and examples
+
+`just docs` checks local Markdown links and anchors, syntax of example scripts and fenced PHP
+snippets, and the generated public signature index. `just docs-generate` refreshes the index.
+`just test examples` exercises the PHP projects in `examples/` with the checkout's SDK and native
+`restate-server` on isolated ports. It also applies the handler edits in lessons 1–3 to temporary
+copies. `just test examples-released` repeats the native scenarios with the locally built extension
+and a temporary Composer installation of published PHP packages, checking documented imports and
+static methods against that installation. The released Compose suite uses the extension from PIE.
+
 ## Docker quickstart
 
 ```bash
@@ -555,7 +567,11 @@ just test quickstart            # this checkout: the quickstart-php-restate imag
 just test quickstart released   # the released extension and packages (PIE and Packagist)
 ```
 
-The `quickstart` suite (`tests/Quickstart`) runs the [Docker quickstart](examples/quickstart/README.md)'s walkthrough the way a reader does: `docker compose up --build` in `examples/quickstart`, then a test per step in the README's order against the ports the README calls (8080 and 9070): the registration, greetings, a greeting whose PHP container is killed during its sleep (exactly one notification and one reminder after `docker compose start`), the Virtual Object and the Workflow. Each step first checks that the README still shows the commands it runs, so a change to the walkthrough fails the test until the step follows it. The Compose project is `restate-php-quickstart-test`, so a quickstart of your own keeps its state, but it needs the same ports: stop it first. A failed step prints the project's logs. `local` builds the image first (`RESTATE_PHP_TEST_SKIP_BUILD=1` reuses it). The quickstart itself has no scripts: what the README shows is what a user types.
+The `quickstart` suite (`tests/Quickstart`) checks commands from [lessons 1–4](docs/tutorials/README.md)
+and exercises registration, greetings, the simulated failure, [crash.sh](examples/quickstart/crash.sh),
+keyed state and verification. It uses a separate Compose project, `restate-php-quickstart-test`,
+but needs the same ports (8080 and 9070): stop your own stack first. A failed step prints the
+project's logs. `local` builds the image first (`RESTATE_PHP_TEST_SKIP_BUILD=1` reuses it).
 
 ## CI
 
@@ -564,14 +580,14 @@ GitHub Actions runs the same commands, in the same dev shell. Nothing in CI is C
 | Workflow | Job | Command | Matrix |
 | --- | --- | --- | --- |
 | `.github/workflows/ci.yaml` | `checks` | `devenv shell -- just check` | PHP 8.4, 8.5, 8.6 (`devenv -O languages.php.version:string <version> shell`) |
-| | `integration` | `devenv shell -- just test integration php-cli`: the whole suite | — |
+| | `integration` | `just test integration php-cli`, then `just test examples` | — |
 | | `integration-macos` | on `depot-macos-latest`: checks that the dev shell's `restate-server` is `RestateContainer::DEFAULT_IMAGE`'s version, then `just test integration php-cli` in the dev shell with `RESTATE_PHP_TEST_RESTATE=process` (Restate as a process, no Docker) | — |
 | | `runtime` | `runtime.yaml` with four cells, `--group runtime` and conformance | FrankenPHP classic (PHP 8.6, arm64), FrankenPHP worker (8.5), nginx + php-fpm over HTTP/1.1 and h2c (8.4, Alpine), Caddy + php-fpm (8.5, arm64) |
 | `.github/workflows/runtime.yaml` | `runtime` | Reusable, one job per cell: `just test integration <server> [--group <group>]` for each of the cell's servers, then `just test conformance <server>` (the release build), with the cell's `RESTATE_PHP_TEST_PHP_VERSION`, `RESTATE_PHP_TEST_LIBC` and `RESTATE_PHP_RESTATE_IMAGE`, on `ubuntu-latest` or `ubuntu-24.04-arm`; a failed cell uploads the conformance reports | the caller's `cells` |
 | `.github/workflows/nightly-runtime.yaml` | `cells`, `runtime` | `runtime.yaml` with every runtime × PHP 8.4, 8.5, 8.6 (Debian, x86_64; the whole suite), and every runtime on arm64 and on Alpine (PHP 8.6; `--group runtime`), all with conformance | 20 cells |
 | `.github/workflows/nightly-soak.yaml` | `soak` | `just test soak nightly` nightly, `just test soak restate` on Sundays, any suite by hand; reports as an artifact ([Soak suite](#soak-suite)) | — |
 | `.github/workflows/nightly-scale.yaml` | `scale`, `contention-frankenphp` | `just test integration php-cli --group scale`; `just test integration frankenphp --group scale --filter ContentionTest` ([Scale tests](#scale-tests)), each uploading its measurements | — (nightly and manual runs) |
-| `.github/workflows/quickstart.yaml` | `local`, `released` | `just test quickstart local` on pull requests and pushes touching the quickstart, `tests/Quickstart/`, `docker/quickstart/`, `packages/` or `extension/` (the [Docker quickstart](examples/quickstart/README.md) built from the commit); nightly also `just test quickstart released`, skipped until a version is released ([Docker quickstart](#docker-quickstart)) | `local`: `ubuntu-24.04`, `ubuntu-24.04-arm` |
+| `.github/workflows/quickstart.yaml` | `local`, `released` | `just test quickstart local` on pull requests and pushes to `main`; nightly and manual runs also check `just test quickstart released` and `just test examples-released` ([Docker quickstart](#docker-quickstart)) | `local`: `ubuntu-latest`, `ubuntu-24.04-arm` |
 | `.github/workflows/nightly-serving.yaml` | `large-bodies` | `just test integration <server> --group large-bodies` with `RESTATE_PHP_TEST_REPORT_MEMORY=1` | `php-cli`, `nginx-fpm`, `nginx-fpm-h2c`, `caddy-fpm` |
 | | `serving-hazards` | `devenv shell -- just test serving-hazards` | — |
 | `.github/workflows/nightly-failure.yaml` | `failure` | `just test integration <server> --group failure-nightly` | `php-cli`, `nginx-fpm`, `nginx-fpm-h2c`, `caddy-fpm`, `frankenphp` |

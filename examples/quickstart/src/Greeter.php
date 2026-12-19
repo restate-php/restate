@@ -18,12 +18,11 @@ final class Greeter
     {
     }
 
-    // Restate retries a failed attempt with a growing delay. Capped at 2 seconds here, so that Alice's greeting
-    // (step 5 of the README) returns within seconds rather than minutes.
+    // Keep retries short for the exercise.
     #[Restate\Handler(invocationRetryPolicy: new InvocationRetryPolicy(maxIntervalMillis: 2_000))]
     public function greet(Context $ctx, Greeting $greeting): GreetingResponse
     {
-        // Deterministic: Restate records the value, so every retry of this invocation sees the same id.
+        // Replay draws the same UUID from the invocation's seed. No journal entry is needed.
         $greetingId = $ctx->uuid();
 
         // A durable step. Once it succeeds, Restate records its result and a retry skips it.

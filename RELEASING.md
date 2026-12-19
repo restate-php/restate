@@ -42,6 +42,7 @@ Done once.
 - [ ] Check upstream: the Restate server versions the tests run against (`RestateContainer::DEFAULT_IMAGE`, which the integration and conformance suites both use), `restate-sdk-shared-core`, the PHP minors in the build matrix. Updating them is a change of its own, before the release.
 - [ ] On `main`, before the run (the release sets the version itself, see [Release](#2-release)):
   - [ ] The row for `X.Y.Z` in [Compatibility](docs/compatibility.md#versions): shared-core, contract and PHP versions, and "(unreleased)" dropped from it.
+  - [ ] Review “Preview on main” labels in the guides, examples, package READMEs and `bin/api-reference.php`. Update installation commands, version constraints and the generated reference (`just docs-generate`).
   - [ ] The changelog, if one is kept.
 - [ ] `just check` passes locally; for a release that touches the extension or the protocol, also `just test integration php-cli`, `just test integration frankenphp` and `just test conformance`.
 - [ ] `CI` (the conformance suite included, in its runtime cells) and `Extension` pass on `main`'s tip.
@@ -65,6 +66,7 @@ Done once.
 - [ ] `gh attestation verify php_restate-X.Y.Z_<one archive>.tgz --repo restate-php/restate` (this repository, whose release run attests the archives) passes.
 - [ ] In `php:8.4-cli-trixie`, `php:8.5-zts-trixie`, `php:8.4-cli-alpine` and an arm64 image: `pie install restate/ext-restate:X.Y.Z`, then `php --ri restate` reports `X.Y.Z`, and `composer require restate/sdk:X.Y.Z` in an empty project installs.
 - [ ] The [Docker quickstart](examples/quickstart/README.md) works with the released extension and packages: run the **Quickstart** workflow by hand (Actions → **Quickstart**; its `released` job installs them with PIE and Composer).
+- [ ] Confirm the same job's `just test examples-released` step installed the new packages, checked the documented imports and ran the example scenarios.
 - [ ] Run **Symfony** by hand and verify the [checkout example](examples/symfony/README.md) against PIE and Packagist.
 
 ### 4. Afterwards

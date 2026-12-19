@@ -14,6 +14,7 @@ parameters:
         - tests/PHPStan/Fixtures
         - tests/PHPStan/Stubs
     scanFiles:
+        - examples/ingress-client/demo.php
         # The Restate extension's classes and functions; the extension is not loaded during analysis.
         - extension/restate.stub.php
         # FrankenPHP's worker-mode function (tests/Integration/Support/worker.php).

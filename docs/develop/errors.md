@@ -33,7 +33,7 @@ use Restate\TerminalError;
 
 // in a handler; $order: the order to charge
 try {
-    $ctx->call(Target::service('Payments', 'charge'), $order);
+    $ctx->call(Target::service('Payments', 'charge'), $orderId);
 } catch (TerminalError $e) {
     return ['declined' => $e->getMessage(), 'code' => $e->statusCode(), 'metadata' => $e->metadata()];
 }
@@ -51,7 +51,7 @@ A return value that does not fit the handler's declared output type fails the in
 
 ## Never catch Throwable around context calls
 
-Context calls that wait (sleeps, calls, awakeables, signals, promises, `$ctx->run()`) may suspend the invocation: the attempt ends, and Restate resumes the invocation later, when the result is there ([Request/response mode and suspension](../concepts.md#requestresponse-mode-and-suspension)). The SDK ends the attempt by unwinding the handler with an internal `\Error`. Neither `catch (\Exception)` nor `catch (\Restate\Exception)` sees it.
+Context calls that wait (sleeps, calls, awakeables, signals, promises, `$ctx->run()`) may suspend the invocation: the attempt ends, and Restate resumes the invocation later, when the result is there ([Request/response mode and suspension](../explanation/suspension.md)). The SDK ends the attempt by unwinding the handler with an internal `\Error`. Neither `catch (\Exception)` nor `catch (\Restate\Exception)` sees it.
 
 > [!WARNING]
 > **Do not catch `\Throwable` or `\Error` around context calls.** If you do, your catch block runs on every suspension, as if the call had failed. Every later context call in that attempt throws again, and the endpoint ignores whatever the handler returns or throws: the attempt still ends as a suspension. Catch `\Exception`, `TerminalError` or your own exception types instead.
@@ -100,7 +100,7 @@ Two separate retry policies apply, at different levels:
 
 | Policy | Applies to | Configured | Gives up by |
 | --- | --- | --- | --- |
-| `InvocationRetryPolicy` | Failed handler attempts. Restate retries the whole invocation, replaying its journal. | Per service or handler, at discovery ([Service configuration](services.md#invocationretrypolicy)) | Killing or pausing the invocation (`onMaxAttempts`) |
+| `InvocationRetryPolicy` | Failed handler attempts. Restate retries the whole invocation, replaying its journal. | Per service or handler, at discovery ([Service configuration](../reference/service-configuration.md#invocationretrypolicy)) | Killing or pausing the invocation (`onMaxAttempts`) |
 | `RunRetryPolicy` | A failing `$ctx->run()` callback. Only that step runs again. | Per `$ctx->run()` call ([Retry policies](durable-steps.md#retry-policies)) | Failing the run with a `TerminalError`, or pausing the invocation (`OnMaxAttempts::Pause`) |
 
 Without an `InvocationRetryPolicy`, Restate's server defaults apply. Without a `RunRetryPolicy` (or with `RunRetryPolicy::infinite()`), a failing run fails the attempt like any other exception: the invocation retry policy decides the delay and whether there is another attempt.
@@ -185,24 +185,8 @@ $endpoint = Endpoint::builder()
 
 ## Exception reference
 
-Every exception the SDK throws for you to handle implements the marker interface `Restate\Exception`, so `catch (\Restate\Exception $e)` catches all of them, and never a suspension.
-
-| Exception | Package | Thrown when |
-| --- | --- | --- |
-| `Restate\TerminalError` | `restate/common` | You throw it to fail an invocation or run without retries. The SDK throws it for a terminal failure of a call, awakeable, signal, promise or run, and for a cancellation (409). The ingress client throws it when the invocation failed. |
-| `Restate\RetryableError` | `restate/sdk` | You throw it to request a retry, optionally with a delay, status code and metadata. |
-| `Restate\PauseError` | `restate/sdk` | You throw it to pause the invocation. |
-| `Restate\JsonMappingException` | `restate/common` | A JSON value does not fit the declared PHP type (a DTO, enum or scalar), for example when a typed call result or an ingress response is decoded. Handler input that does not fit becomes a terminal `400` instead. |
-| `Restate\UnsupportedJsonSchemaException` | `restate/sdk` | No JSON Schema provider can describe a handler's input or output type. Custom providers throw it to pass to the next one ([JSON Schema for discovery](serialization.md#json-schema-for-discovery)). |
-| `Restate\DurableFutureAggregateException` | `restate/sdk` | Every future passed to `$ctx->any()` failed (or it got none); `failures()` lists them ([Durable Futures](concurrency.md)). |
-| `Restate\BackendUnavailableException` | `restate/sdk` | Building the endpoint, when the Restate PHP extension is not loaded or does not match the SDK version ([Installation](../installation.md#checking-that-it-loads)). |
-| `Restate\Ingress\IngressException` | `restate/ingress` | An ingress request failed for a reason other than the invocation's own failure: no response, a refusal by Restate (unknown service, unknown invocation), or an undecodable response ([Errors](../ingress-client.md#errors)). |
-| `Restate\Testing\TestEnvironmentException` | `restate/testing` | The test environment could not start or be used: no container runtime, a container or endpoint that does not start, a Restate server that does not become ready ([When the environment does not start](testing.md#when-the-environment-does-not-start)). |
-| `Restate\Testing\DeploymentRegistrationException` | `restate/testing` | Restate refused to register the test endpoint, for example because discovery failed. Extends `TestEnvironmentException`; `responseBody()` has Restate's reason. |
-
-The SDK also uses an internal `Restate\Internal\BackendException` (it implements `Restate\Exception` too) for failures of the extension, such as a journal mismatch or a feature the Restate server is too old for. It fails the attempt, and Restate retries it. Do not catch it specifically.
-
-PHP's own exceptions are not wrapped: invalid arguments throw `\InvalidArgumentException`, and a serializer's `\JsonException` propagates as it is.
+Catch `TerminalError` for a failed operation, or `Restate\Exception` for SDK errors without
+catching suspension. See [exception classes and causes](../reference/exceptions.md).
 
 ## Design notes
 

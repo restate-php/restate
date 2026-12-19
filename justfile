@@ -12,8 +12,21 @@ mod test 'tests'
 mod load 'tests/load'
 
 # In order, stopping at the first failure.
-[doc("Everything that must pass before a commit: cs, analyse, lint, the unit suite, the release test, the packages, then fmt/clippy/test for the Cargo workspace")]
-check: cs analyse lint test::unit test::release check-packages extension::check
+[doc("Everything that must pass before a commit: cs, analyse, lint, docs, the unit suite, the release test, the packages, then fmt/clippy/test for the Cargo workspace")]
+check: cs analyse lint docs test::unit test::release check-packages extension::check
+
+[doc("Regenerate the public PHP signature reference")]
+docs-generate:
+    php bin/api-reference.php
+
+[doc("Check local documentation links, PHP examples and the signature reference")]
+docs:
+    php bin/check-docs.php
+    php bin/api-reference.php --check
+
+[doc("Serve a native example relative to examples/, e.g. just example checkout/index.php")]
+example script: host-extension
+    PHP_CLI_SERVER_WORKERS=4 php -d extension=extension/target/debug/restate.so -d display_errors=0 -d log_errors=1 -d enable_post_data_reading=0 -d post_max_size=0 -S 127.0.0.1:9080 {{ quote("examples/" + script) }}
 
 [doc("Check the coding style with php-cs-fixer (.php-cs-fixer.dist.php) and show the diff; changes nothing")]
 cs:
@@ -31,7 +44,7 @@ analyse:
 [doc("actionlint on .github/workflows, shellcheck on the shell scripts and just --fmt --check on the justfiles (all from the dev shell)")]
 lint:
     actionlint
-    shellcheck bin/*.sh docker/*/*.sh extension/*.sh tests/Symfony/*.sh
+    shellcheck bin/*.sh docker/*/*.sh extension/*.sh tests/Symfony/*.sh tests/Examples/*.sh examples/quickstart/*.sh
     just --justfile justfile --fmt --check
     just --justfile extension/justfile --fmt --check
     just --justfile tests/justfile --fmt --check

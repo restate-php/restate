@@ -26,7 +26,7 @@ $restate = IngressClient::connect(
     'http://localhost:8080',
     new Client(['timeout' => 30]),
     new HttpFactory(), // request and stream factory
-    headers: ['Authorization' => 'Bearer ' . $token], // sent with every request
+    // headers: ['Authorization' => 'Bearer ' . $token], // sent with every request
 );
 ```
 
@@ -43,11 +43,13 @@ The client is immutable: create it once and reuse it.
 
 ## Calling and sending
 
+`Greeter` and `Counter` use the [quickstart](../examples/quickstart/README.md) contracts. `Mailer` stands for an application service.
+
 Requests take the same shape as the runtime clients in a handler: pick a client for the target, then `request($handler, $payload)`:
 
 ```php
 // Call and wait for the result.
-$greeting = $restate->serviceClient('Greeter')->request('greet', 'Mary')->call();
+$greeting = $restate->serviceClient('Greeter')->request('greet', ['name' => 'Mary'])->call();
 
 // An idempotency key: Restate runs the request once per key, and returns the first result to repeated calls.
 $restate->objectClient('Counter', 'alice')->request('add', 1)->idempotencyKey('add-1')->call();
@@ -90,7 +92,7 @@ The generic `$restate->call()`, `send()` and `sendAfter()` take a `Restate\Targe
 
 use Restate\Target;
 
-$greeting = $restate->call(Target::service('Greeter', 'greet'), 'Mary');
+$greeting = $restate->call(Target::service('Greeter', 'greet'), ['name' => 'Mary']);
 $sent = $restate->send(Target::object('Counter', 'alice', 'add'), 1, idempotencyKey: 'add-1');
 $later = $restate->sendAfter(Target::service('Mailer', 'remind'), 'mary@example.com', 60_000, headers: ['x-trace-id' => 't-1']);
 ```
@@ -126,12 +128,13 @@ Restate keeps a completed invocation's result for a retention period, configurab
 
 ## Workflows
 
+This example targets the [checkout project](../examples/checkout/README.md).
+
 `workflowClient($workflow, $key)` addresses one workflow run: submit its `run` handler once per key, talk to its shared handlers, and wait for or peek at its result:
 
 ```php
 $checkout = $restate->workflowClient('Checkout', 'order-1');
-$checkout->submit(['item' => 'book']);
-$checkout->request('approve', ['status' => 'approved'])->call();
+$checkout->submit(['product' => 'book', 'quantity' => 2]);
 $status = $checkout->attach();
 $checkout->output()->isReady();
 ```
@@ -145,7 +148,11 @@ $checkout->output()->isReady();
 
 `$restate->workflowInvocation($workflow, $key)` returns the run as an `Invocation`.
 
-To complete a workflow's [durable promise](develop/external-events.md#workflow-durable-promises) from outside, call a shared handler of the workflow that resolves it, as `approve` does above.
+Calling `request('run', $input)->call()` again for the same retained run throws a `TerminalError`
+with status 409. Use `submit()` to retry submission and `attach()` to recover the result.
+[Compare the HTTP responses](tutorials/checkout.md#try-the-same-order-again).
+
+To complete a workflow's [durable promise](develop/external-events.md#workflow-durable-promises) from outside, call a shared handler of the workflow that resolves it, as [Signup/click](../examples/quickstart/src/Signup.php) does. [Run the complete PHP client](../examples/ingress-client/README.md).
 
 ## Awakeables
 
@@ -213,7 +220,7 @@ use Restate\Ingress\IngressException;
 use Restate\TerminalError;
 
 try {
-    $restate->serviceClient('Payments')->request('charge', $order)->call();
+    $restate->serviceClient('Payments')->request('charge', $orderId)->call();
 } catch (TerminalError $e) {
     // The handler failed: $e->statusCode(), $e->getMessage(), $e->metadata().
 } catch (IngressException $e) {

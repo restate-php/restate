@@ -7,9 +7,11 @@ namespace App\Tests;
 use PHPUnit\Framework\TestCase;
 use Restate\Testing\PHPUnit\InteractsWithRestate;
 use Restate\Testing\PhpCliServer;
+use Restate\Testing\RestateContainer;
+use Restate\Testing\RestateProcess;
 
 /**
- * Testing your own services against a real Restate server with PHPUnit. Needs Docker or podman, the Restate PHP
+ * Testing your own services against a real Restate server with PHPUnit. Needs Docker, Podman or restate-server, the Restate PHP
  * extension (in php.ini, RESTATE_PHP_EXTENSION_PATH, or PhpCliServer::withExtension()), and guzzlehttp/guzzle for the
  * default ingress client.
  *
@@ -19,6 +21,11 @@ final class GreeterTest extends TestCase
 {
     use InteractsWithRestate;
 
+    protected static function restateContainer(): RestateContainer|RestateProcess
+    {
+        return getenv('RESTATE_PHP_TEST_RESTATE') === 'process' ? RestateProcess::default() : RestateContainer::default();
+    }
+
     protected static function restateEndpoint(): PhpCliServer
     {
         return PhpCliServer::forScript(__DIR__ . '/endpoint.php');
@@ -26,7 +33,7 @@ final class GreeterTest extends TestCase
 
     public function testGreets(): void
     {
-        $greeter = self::restate()->ingressClient()->serviceClient('Greeter');
+        $greeter = self::restate()->ingressClient()->serviceClient('Hello');
 
         self::assertSame('Hello Mary', $greeter->request('greet', 'Mary')->call());
     }
@@ -45,6 +52,6 @@ final class GreeterTest extends TestCase
     {
         $this->expectException(\Restate\Ingress\IngressException::class);
 
-        self::restate()->ingressClient()->serviceClient('Greeter')->request('wave', 'Mary')->call();
+        self::restate()->ingressClient()->serviceClient('Hello')->request('wave', 'Mary')->call();
     }
 }
