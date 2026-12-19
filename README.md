@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo2-dark.png">
+  <img src=".github/assets/logo2.png" alt="Restate PHP SDK logo" width="100%">
+</picture>
+
 # Restate PHP SDK
 
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/restate-php/restate/ci.yaml?style=flat-square)](https://github.com/restate-php/restate/actions/workflows/ci.yaml)
