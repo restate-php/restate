@@ -10,6 +10,7 @@ Every endpoint needs the Restate PHP extension: there is no other backend and no
 | --- | --- |
 | `Endpoint::serve($services)` | A plain PHP entrypoint that answers the current request: the built-in server, PHP-FPM behind nginx, Caddy or Apache ([PHP-FPM and FastCGI](#php-fpm-and-fastcgi) has the front-door settings), FrankenPHP in classic mode |
 | `Endpoint::psr($services, $responseFactory)` | A PSR-7/PSR-15 framework or runtime provides requests and a response factory ([PSR-15 Handler](#psr-15-handler)) |
+| `WorkerApplication` | A dedicated [Symfony listener](symfony.md#a-private-listener) uses your application's kernel and serves one group of services |
 | `Endpoint::builder()->…->build()` | You need payload, serializer, codec, interceptor, logger or identity options |
 | `build()` once, then `->handle($_SERVER, file_get_contents('php://input'))` per request | A long-lived worker: FrankenPHP worker mode ([FrankenPHP Worker Mode](#frankenphp-worker-mode)) |
 

@@ -37,6 +37,7 @@ SPLITS=(
   "packages/common common"
   "packages/ingress ingress"
   "packages/sdk sdk"
+  "packages/symfony-bundle symfony-bundle"
   "packages/testing testing"
 )
 

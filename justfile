@@ -31,7 +31,7 @@ analyse:
 [doc("actionlint on .github/workflows, shellcheck on the shell scripts and just --fmt --check on the justfiles (all from the dev shell)")]
 lint:
     actionlint
-    shellcheck bin/*.sh docker/*/*.sh extension/*.sh
+    shellcheck bin/*.sh docker/*/*.sh extension/*.sh tests/Symfony/*.sh
     just --justfile justfile --fmt --check
     just --justfile extension/justfile --fmt --check
     just --justfile tests/justfile --fmt --check

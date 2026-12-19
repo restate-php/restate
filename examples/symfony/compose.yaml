@@ -1,0 +1,53 @@
+name: restate-symfony
+
+x-worker: &worker
+    image: restate-symfony-app:local
+    pull_policy: never
+    healthcheck:
+        test: ["CMD", "curl", "-fsS", "http://localhost:9080/health"]
+        interval: 2s
+        timeout: 2s
+        retries: 30
+
+services:
+    web:
+        build: .
+        image: restate-symfony-app:local
+        init: true
+        command: ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+        environment:
+            RESTATE_INGRESS_URL: http://restate:8080
+        ports: ["127.0.0.1:${WEB_PORT:-8000}:8000"]
+
+    worker:
+        <<: *worker
+
+    payments:
+        <<: *worker
+        environment:
+            RESTATE_WORKER: payments
+
+    restate:
+        image: docker.restate.dev/restatedev/restate:1.8.1
+        ports: ["127.0.0.1:${INGRESS_PORT:-8080}:8080", "127.0.0.1:${ADMIN_PORT:-9070}:9070"]
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://localhost:9070/health"]
+            interval: 2s
+            timeout: 2s
+            retries: 30
+
+    register:
+        image: docker.restate.dev/restatedev/restate:1.8.1
+        depends_on:
+            worker: {condition: service_healthy}
+            payments: {condition: service_healthy}
+            restate: {condition: service_healthy}
+        restart: "no"
+        entrypoint:
+            - /bin/sh
+            - -ec
+            - |
+                for worker in worker payments; do
+                  curl -fsS --max-time 20 http://restate:9070/deployments \
+                    --json "{\"uri\":\"http://$$worker:9080\",\"use_http_11\":true,\"force\":true}"
+                done

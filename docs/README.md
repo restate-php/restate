@@ -33,6 +33,7 @@ it), see the [Restate documentation](https://docs.restate.dev).
 - [Serving](serving.md): `php -S`, PHP-FPM, FrankenPHP, PSR-15; registering and deploying; PHP settings; request
   identity; the costs of request/response mode.
 - [Ingress client](ingress-client.md): calling services from your application.
+- [Symfony](symfony.md): autowired ingress, service discovery and independently deployed workers.
 - [Troubleshooting](troubleshooting.md): common errors and how to report a bug.
 
 ## Reference

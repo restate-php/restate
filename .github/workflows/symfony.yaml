@@ -1,0 +1,66 @@
+name: Symfony
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RESTATE_PHP_IMAGE_EXTENSION: host
+
+jobs:
+  install:
+    name: Symfony ${{ matrix.symfony }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {php: "8.4", symfony: "7.4.*"}
+          - {php: "8.5", symfony: "8.1.*"}
+          - {php: "8.6", symfony: "8.*"}
+    defaults:
+      run:
+        shell: devenv -O languages.php.version:string ${{ matrix.php }} shell -- bash -e {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build the PHP-FPM smoke test image
+        if: matrix.php == '8.4'
+        run: |
+          bash bin/build-image.sh fpm-extension restate-symfony-fpm:local
+          echo 'RESTATE_PHP_TEST_FPM_IMAGE=restate-symfony-fpm:local' >> "$GITHUB_ENV"
+      - name: Clean ingress install, production cache and two workers against Restate
+        run: just test symfony '${{ matrix.symfony }}'
+
+  example:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: devenv shell -- bash -e {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: just test symfony-example local
+      - name: Test PIE and Packagist after the first bundle release
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          if curl -fsS https://repo.packagist.org/p2/restate/symfony-bundle.json | grep -q '"version"'; then
+            just test symfony-example released
+          fi

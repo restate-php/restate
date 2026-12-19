@@ -1,0 +1,12 @@
+services:
+    probe:
+        image: restate-symfony-app:local
+        pull_policy: never
+        environment:
+            WORKER_THREADS: "1"
+            APP_ENV: probe
+            RESTATE_WORKER: probe
+        volumes:
+            - ../../tests/Symfony/Probe.php:/app/src/Probe.php:ro
+            - ../../tests/Symfony/ProbeLogger.php:/app/src/ProbeLogger.php:ro
+            - ../../tests/Symfony/services_probe.yaml:/app/config/services_probe.yaml:ro

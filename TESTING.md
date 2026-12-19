@@ -542,6 +542,12 @@ RESTATE_PHP_SOAK_INVOCATIONS=30000 just test soak restate
 
 CI: `.github/workflows/nightly-soak.yaml` runs `just test soak nightly` every night and `just test soak restate` every Sunday, and by hand (`workflow_dispatch`, any suite, optionally quick); the reports are kept as the `soak-reports` artifact.
 
+## Symfony
+
+The unit and extension suites cover the bundle's compiler pass, compiled kernels, diagnostics and protocol adapter. `just test symfony '7.4.*'` (or `'8.*'`) installs the split packages in two isolated applications. The first uses ingress without the SDK or extension; the second warms the [checkout application](examples/symfony/README.md) and runs two listeners against `restate-server`. Set `RESTATE_PHP_TEST_FPM_IMAGE` to the `fpm-extension` image of the same PHP version for the nginx smoke test.
+
+`just test symfony-example local` runs the checkout walkthrough on ports 18000, 18080 and 19070 with this checkout's packages and ZTS extension. It stops and restarts payments and runs a separate single-thread FrankenPHP lifecycle probe. `released` tests PIE and Packagist instead. See `.github/workflows/symfony.yaml`.
+
 ## Docker quickstart
 
 ```bash

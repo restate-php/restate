@@ -12,6 +12,7 @@ final class Packages
         'common' => 'Restate\\',
         'sdk' => 'Restate\\',
         'ingress' => 'Restate\\Ingress\\',
+        'symfony-bundle' => 'Restate\\SymfonyBundle\\',
         'testing' => 'Restate\\Testing\\',
     ];
 

@@ -21,6 +21,7 @@ Done once.
 
 ### GitHub
 
+- [ ] Before the first split including the bundle, create `restate-php/symfony-bundle` and grant the release GitHub App access.
 - [x] Immutable releases on the extension repository (optional; the release creates a draft, uploads, then publishes, so it works either way).
 - [x] Run the push split (`.github/workflows/split.yaml`, [Release](docs/decisions/0031-release.md) decision 9) once by hand (Actions → **Split**) and check that every repository's `main` has the split, with its `composer.json`.
 - [ ] Recommended: required reviewers on the `release` environment. Without them the `publish` job starts as soon as the jobs before it pass, without an approval. The push split uses the same environment, so they approve every push and hourly split run too.
@@ -29,8 +30,9 @@ Done once.
 ### Packagist
 
 - [x] Claim the vendor on Packagist.
-- [x] Submit the five repositories, `restate/ext-restate` included (PIE resolves the extension through Packagist), right after the first run that pushed them (the first manual **Split** run, or the first release's publish job): Packagist only accepts a repository with a `composer.json` on its default branch, and then reads the tags already there.
-- [x] Packagist's GitHub integration (or its webhook) on each of the five, so later tags appear without a manual update.
+- [x] Submit the original five repositories, `restate/ext-restate` included (PIE resolves the extension through Packagist), right after the first run that pushed them (the first manual **Split** run, or the first release's publish job): Packagist only accepts a repository with a `composer.json` on its default branch, and then reads the tags already there.
+- [x] Packagist's GitHub integration (or its webhook) on each of the original five, so later tags appear without a manual update.
+- [ ] Submit `restate/symfony-bundle` after its first split and enable the same GitHub integration.
 
 ## Every release
 
@@ -59,10 +61,11 @@ Done once.
 - [ ] Each split repository has the commit and the tag: `X.Y.Z` on the extension's, `vX.Y.Z` on the packages'.
 - [ ] The extension repository's release `X.Y.Z` is published (not a draft), marked latest when it should be, with 24 `php_restate-X.Y.Z_*.tgz` archives, `SHA256SUMS` and `php_restate-X.Y.Z.sigstore.json`.
 - [ ] This repository's release `vX.Y.Z` exists with its notes.
-- [ ] Packagist shows `X.Y.Z` for all four packages and `restate/ext-restate`.
+- [ ] Packagist shows `X.Y.Z` for every package in `packages/` and `restate/ext-restate`.
 - [ ] `gh attestation verify php_restate-X.Y.Z_<one archive>.tgz --repo restate-php/restate` (this repository, whose release run attests the archives) passes.
 - [ ] In `php:8.4-cli-trixie`, `php:8.5-zts-trixie`, `php:8.4-cli-alpine` and an arm64 image: `pie install restate/ext-restate:X.Y.Z`, then `php --ri restate` reports `X.Y.Z`, and `composer require restate/sdk:X.Y.Z` in an empty project installs.
 - [ ] The [Docker quickstart](examples/quickstart/README.md) works with the released extension and packages: run the **Quickstart** workflow by hand (Actions → **Quickstart**; its `released` job installs them with PIE and Composer).
+- [ ] Run **Symfony** by hand and verify the [checkout example](examples/symfony/README.md) against PIE and Packagist.
 
 ### 4. Afterwards
 

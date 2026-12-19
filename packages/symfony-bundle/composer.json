@@ -1,0 +1,41 @@
+{
+  "name": "restate/symfony-bundle",
+  "description": "Call Restate from Symfony and host independently deployable groups of Restate services.",
+  "type": "symfony-bundle",
+  "keywords": ["restate", "symfony", "durable-execution", "workflows"],
+  "homepage": "https://github.com/restate-php/restate",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Márk Sági-Kazár",
+      "email": "mark.sagikazar@gmail.com"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/restate-php/restate/issues",
+    "source": "https://github.com/restate-php/restate"
+  },
+  "require": {
+    "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
+    "guzzlehttp/guzzle": "^7.19.1",
+    "guzzlehttp/psr7": "^2.13.4",
+    "psr/container": "^1.1 || ^2.0",
+    "psr/log": "^3.0",
+    "restate/ingress": "self.version",
+    "symfony/config": "^7.4 || ^8.0",
+    "symfony/console": "^7.4 || ^8.0",
+    "symfony/dependency-injection": "^7.4 || ^8.0",
+    "symfony/http-foundation": "^7.4 || ^8.0",
+    "symfony/http-kernel": "^7.4 || ^8.0",
+    "symfony/service-contracts": "^3.0"
+  },
+  "suggest": {
+    "restate/sdk": "Install with the matching PHP extension to host Restate services.",
+    "symfony/serializer": "Use the application's serializer for DTOs."
+  },
+  "autoload": {
+    "psr-4": {
+      "Restate\\SymfonyBundle\\": "src/"
+    }
+  }
+}

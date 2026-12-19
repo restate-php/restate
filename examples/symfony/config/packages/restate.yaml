@@ -1,0 +1,6 @@
+restate:
+    ingress:
+        url: '%env(RESTATE_INGRESS_URL)%'
+    workers:
+        payments:
+            services: [App\Restate\Payments]

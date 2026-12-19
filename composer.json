@@ -18,22 +18,31 @@
     "ext-curl": "*",
     "cuyz/valinor": "^2.4",
     "friendsofphp/php-cs-fixer": "^3.95",
-    "guzzlehttp/guzzle": "^7.9",
-    "guzzlehttp/psr7": "^2.13",
+    "guzzlehttp/guzzle": "^7.19.1",
+    "guzzlehttp/psr7": "^2.13.4",
+    "monolog/monolog": "^3.0",
     "phpbench/phpbench": "^1.7",
     "phpstan/phpstan": "^2.1",
     "phpstan/phpstan-phpunit": "^2.0",
     "phpstan/phpstan-strict-rules": "^2.0",
     "phpunit/phpunit": "^13.4",
     "shipmonk/composer-dependency-analyser": "^1.8",
+    "symfony/config": "^7.4 || ^8.0",
+    "symfony/console": "^7.4 || ^8.0",
+    "symfony/dependency-injection": "^7.4 || ^8.0",
+    "symfony/framework-bundle": "^7.4 || ^8.0",
+    "symfony/http-foundation": "^7.4 || ^8.0",
+    "symfony/http-kernel": "^7.4 || ^8.0",
     "symfony/property-access": "^8.1.11",
     "symfony/property-info": "^8.1.11",
-    "symfony/serializer": "^8.1.11"
+    "symfony/serializer": "^8.1.11",
+    "symfony/service-contracts": "^3.0"
   },
   "replace": {
     "restate/common": "self.version",
     "restate/ingress": "self.version",
     "restate/sdk": "self.version",
+    "restate/symfony-bundle": "self.version",
     "restate/testing": "self.version"
   },
   "autoload": {
@@ -43,6 +52,7 @@
         "packages/sdk/src/"
       ],
       "Restate\\Ingress\\": "packages/ingress/src/",
+      "Restate\\SymfonyBundle\\": "packages/symfony-bundle/src/",
       "Restate\\Testing\\": "packages/testing/src/"
     }
   },

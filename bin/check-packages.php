@@ -7,7 +7,7 @@ declare(strict_types=1);
 // - each composer.json passes `composer validate --strict`;
 // - each package's code uses exactly the packages and extensions its composer.json requires: no class, function or
 //   constant of another restate/* package, a third-party package or an extension it does not require (or, for a
-//   third-party package, suggest), and no requirement it does not use (shipmonk/composer-dependency-analyser, run per
+//   optional dependency, suggest), and no requirement it does not use (shipmonk/composer-dependency-analyser, run per
 //   package over its src/ and bin/);
 // - the root composer.json matches: it replaces every package, autoloads every package's src/, and requires (or
 //   requires for development) every third-party package and extension a package requires, with the same constraint, and
@@ -192,8 +192,9 @@ foreach ($files as $file) {
         // An optional dependency: the code that uses it only runs when the user installs it.
         if (str_starts_with($suggested, 'ext-')) {
             $configuration->ignoreErrorsOnExtension($suggested, [ErrorType::SHADOW_DEPENDENCY]);
-        } elseif (!str_starts_with($suggested, 'restate/')) {
-            $configuration->ignoreErrorsOnPackage($suggested, [ErrorType::SHADOW_DEPENDENCY]);
+        } else {
+            $package = str_starts_with($suggested, 'restate/') ? $local($suggested) : $suggested;
+            $configuration->ignoreErrorsOnPackage($package, [ErrorType::SHADOW_DEPENDENCY]);
         }
     }
 
