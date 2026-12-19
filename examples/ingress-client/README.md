@@ -14,5 +14,6 @@ token for the printed address with `docker compose logs greeter` in `examples/qu
 it into the client. Expect `Welcome, demo-…@example.com!`.
 
 [client.php](client.php) connects to `RESTATE_INGRESS_URL` (default `http://localhost:8080`);
-[demo.php](demo.php) makes the calls. `just test examples` at the repository root exercises the same flow.
+[demo.php](demo.php) makes the calls. `just test examples-install` at the repository root installs
+the quickstart and client separately and answers the prompt with a token from the endpoint log.
 Stop the quickstart with `docker compose down -v` in its directory.

@@ -13,7 +13,7 @@ In Slim, register a catch-all on the dedicated application:
 $app->any('/{path:.*}', static fn (\Psr\Http\Message\ServerRequestInterface $request) => $handler->handle($request));
 ```
 
-In Mezzio, register the handler directly (adapt the wildcard to your router):
+In Mezzio with FastRoute, register the handler directly (adapt the wildcard to your router):
 
 ```php
 $app->any('/{path:.*}', $handler, 'restate.endpoint');
@@ -23,3 +23,5 @@ Set the [PHP options](../../reference/php-settings.md), check `/health` from Res
 [register the private URL](../../serving.md#registering-the-deployment). If registration succeeds but calls fail,
 check that middleware hasn't consumed the request stream or changed the protocol content type.
 The [runnable PSR-7 example](../../../examples/serving/README.md) includes the response emitter.
+Run `just test examples-install` from the repository root to verify both routes with separate
+Composer installations of Slim and Mezzio.

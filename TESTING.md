@@ -552,13 +552,23 @@ The unit and extension suites cover the bundle's compiler pass, compiled kernels
 
 ## Documentation and examples
 
-`just docs` checks local Markdown links and anchors, syntax of example scripts and fenced PHP
-snippets, and the generated public signature index. `just docs-generate` refreshes the index.
-`just test examples` exercises the PHP projects in `examples/` with the checkout's SDK and native
-`restate-server` on isolated ports. It also applies the handler edits in lessons 1–3 to temporary
-copies. `just test examples-released` repeats the native scenarios with the locally built extension
-and a temporary Composer installation of published PHP packages, checking documented imports and
-static methods against that installation. The released Compose suite uses the extension from PIE.
+`just docs` checks local Markdown links and anchors, PHP syntax and the generated public signature
+index. `just docs-generate` refreshes the index. The [coverage manifest](tests/Examples/coverage.php)
+maps tutorials, how-to guides, example pages, scripts and Composer projects to PHPUnit methods,
+walkthroughs or an explicit manual check. Missing or stale entries, missing test targets and
+changes in the number of PHP blocks fail `just docs` and `just check`.
+
+| Command | What it exercises |
+| --- | --- |
+| `just test examples` | Native Restate on private ports. Runs lesson requests and edits on temporary copies, including the two versions of `preview`, state across a restart, signup, the checkout limit, and the passing, deliberately failing and restored PHPUnit tests. Exercises the how-to snippets with fixtures for gateways, webhook callbacks, delayed sends, cancellation, recurring work, signed requests, serializers and test environments. The deployment test registers a second listener, completes a pinned workflow and removes the drained deployment with the CLI. |
+| `just test examples-install` | Five independent Composer installations using the local split packages. Runs the quickstart and the interactive ingress client, the local PHP endpoint, and the PSR-15 snippets in Slim and Mezzio with FastRoute. Each server answers health, discovery and a real invocation through ingress. |
+| `just test integration nginx-fpm` and `just test integration frankenphp-worker` | The runtime group loads the guides' nginx server block, worker PHP and Caddyfile in the matching images and invokes `Hello/greet`. |
+| `just test quickstart local` and `just test symfony-example local` | Compose walkthroughs: crash recovery and verification in lessons 1–4, and lesson 7's two-worker checkout and payment outage. |
+| `just test examples-released` | Repeats the native scenarios (except the named endpoints preview) and isolated installs with published PHP packages and the locally built extension. Checks imports and static methods against that installation. The released Compose suite uses PIE. |
+
+The tests execute PHP fences in tutorials and dedicated how-to guides. Elsewhere, including
+historical decision records, `just docs` checks syntax; individual tests also reuse selected
+snippets such as `ProfileSerde`. Inspecting the UI and comparing journals visually are manual.
 
 ## Docker quickstart
 
@@ -580,7 +590,7 @@ GitHub Actions runs the same commands, in the same dev shell. Nothing in CI is C
 | Workflow | Job | Command | Matrix |
 | --- | --- | --- | --- |
 | `.github/workflows/ci.yaml` | `checks` | `devenv shell -- just check` | PHP 8.4, 8.5, 8.6 (`devenv -O languages.php.version:string <version> shell`) |
-| | `integration` | `just test integration php-cli`, then `just test examples` | — |
+| | `integration` | `just test integration php-cli`, `just test examples` and `just test examples-install` | — |
 | | `integration-macos` | on `depot-macos-latest`: checks that the dev shell's `restate-server` is `RestateContainer::DEFAULT_IMAGE`'s version, then `just test integration php-cli` in the dev shell with `RESTATE_PHP_TEST_RESTATE=process` (Restate as a process, no Docker) | — |
 | | `runtime` | `runtime.yaml` with four cells, `--group runtime` and conformance | FrankenPHP classic (PHP 8.6, arm64), FrankenPHP worker (8.5), nginx + php-fpm over HTTP/1.1 and h2c (8.4, Alpine), Caddy + php-fpm (8.5, arm64) |
 | `.github/workflows/runtime.yaml` | `runtime` | Reusable, one job per cell: `just test integration <server> [--group <group>]` for each of the cell's servers, then `just test conformance <server>` (the release build), with the cell's `RESTATE_PHP_TEST_PHP_VERSION`, `RESTATE_PHP_TEST_LIBC` and `RESTATE_PHP_RESTATE_IMAGE`, on `ubuntu-latest` or `ubuntu-24.04-arm`; a failed cell uploads the conformance reports | the caller's `cells` |

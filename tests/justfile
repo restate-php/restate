@@ -179,9 +179,14 @@ symfony-images:
 examples: host-extension
     RESTATE_PHP_TEST_RESTATE=process vendor/bin/phpunit tests/Examples examples/testing
 
+[doc("Install isolated quickstart, ingress, local PHP, Slim and Mezzio projects")]
+examples-install: host-extension
+    bash tests/Examples/install.sh
+
 [doc("Check documented imports and run examples against published PHP packages")]
 examples-released: host-extension
     bash tests/Examples/released.sh
+    bash tests/Examples/install.sh released
 
 # Java 25 from the dev shell; arguments: [server] [basic|full], see bin/conformance-local.sh.
 [doc("Build a test-services image and run the Restate SDK conformance suite against it; arguments go to bin/conformance-local.sh")]

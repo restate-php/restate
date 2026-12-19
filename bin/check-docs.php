@@ -82,6 +82,42 @@ function checkImports(string $path, string $block): void
     }
 }
 
+function checkCoverage(array $inventory): void
+{
+    $coverage = require __DIR__ . '/../tests/Examples/coverage.php';
+    foreach (array_diff_key($inventory, $coverage) as $path => $_) {
+        problem($path, 'missing from tests/Examples/coverage.php');
+    }
+    foreach ($coverage as $path => $targets) {
+        if (!isset($inventory[$path])) {
+            problem($path, 'stale coverage entry');
+            continue;
+        }
+        $count = is_int($targets[0] ?? null) ? array_shift($targets) : 0;
+        if ($count !== $inventory[$path]) {
+            problem($path, "coverage declares {$count} PHP snippets, found {$inventory[$path]}");
+        }
+        if ($targets === []) {
+            problem($path, 'expected a test or a manual verification reason');
+        }
+        foreach ($targets as $target) {
+            if (preg_match('/^manual: \S.*\S$/', $target)) {
+                continue;
+            }
+            [$file, $method] = array_pad(explode('::', $target, 2), 2, null);
+            if (is_file($file) && str_starts_with($file, 'tests/') && str_ends_with($file, '.sh') && $method === null) {
+                continue;
+            }
+            if (!is_file($file) || !str_ends_with($file, 'Test.php') || !preg_match('/^test\w+$/', $method ?? '')
+                || !preg_match('/^    public function ' . $method . '\(/m', file_get_contents($file))) {
+                problem($path, "invalid coverage target: {$target}");
+            }
+        }
+    }
+    echo count($inventory) . " coverage entries checked.\n";
+}
+
+$inventory = [];
 $paths = [...glob('*.md'), ...glob('packages/*/README.md'), 'extension/README.md', 'docker/README.md'];
 foreach (['docs', 'examples'] as $dir) {
     $files = new RecursiveCallbackFilterIterator(
@@ -89,6 +125,11 @@ foreach (['docs', 'examples'] as $dir) {
         static fn (SplFileInfo $file): bool => !in_array($file->getFilename(), ['vendor', 'var', '.git'], true),
     );
     foreach (new RecursiveIteratorIterator($files) as $file) {
+        $path = $file->getPathname();
+        if ($dir === 'examples' && $path !== 'examples/README.md'
+            && (in_array($file->getExtension(), ['php', 'sh', 'md'], true) || in_array($file->getFilename(), ['composer.json', 'console'], true))) {
+            $inventory[$path] = 0;
+        }
         if ($file->getExtension() === 'php') {
             checkPhp($file->getPathname(), file_get_contents($file->getPathname()));
         } elseif ($file->getExtension() === 'md') {
@@ -101,6 +142,9 @@ $snippets = 0;
 foreach ($paths as $path) {
     $text = file_get_contents($path);
     preg_match_all('/^ *```php\h*\n(.*?)^ *``` *$/ms', $text, $blocks, PREG_OFFSET_CAPTURE);
+    if (isset($inventory[$path]) || (preg_match('~^docs/(tutorials|how-to)/~', $path) && !in_array($path, ['docs/tutorials/README.md', 'docs/how-to/README.md'], true))) {
+        $inventory[$path] = count($blocks[1]);
+    }
     foreach ($blocks[1] as [$block, $offset]) {
         ++$snippets;
         $location = $path . ':' . (substr_count($text, "\n", 0, $offset) + 1);
@@ -128,5 +172,6 @@ foreach ($paths as $path) {
         }
     }
 }
+checkCoverage($inventory);
 echo count($paths) . " Markdown files, {$links} local links, {$snippets} PHP snippets, {$errors} errors.\n";
 exit($errors === 0 ? 0 : 1);

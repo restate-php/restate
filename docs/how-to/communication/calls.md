@@ -23,5 +23,7 @@ $id = $scheduled->id();
 
 Save the returned ID in durable state or pass it to the handler responsible for cancellation.
 Before the scheduled work runs, call `$ctx->invocation($id)->cancel()` there. Cancellation cannot
-undo effects that already happened. A cancelled invocation's output raises a terminal 409.
+undo effects that already happened. Check that the scheduled entry disappears and no
+confirmation arrives. On Restate 1.8.1, attaching after cancellation of this scheduled send
+can return 404. Waiting on an already running invocation that gets cancelled raises a terminal 409.
 [Recurring job with stop](../services/recurring-work.md) · [Handle API](../../develop/communication.md#invocation-handles).

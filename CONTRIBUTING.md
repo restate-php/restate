@@ -61,8 +61,15 @@ Mark unreleased pages **Preview on main** and provide a source path. Revisit the
 Keep contributor rationale in decision records linked from “Design notes”.
 
 Run `just docs-generate` after public API changes and commit the regenerated index. `just docs`
-checks links, PHP syntax and signature drift. Run `just test examples` for native projects,
-`just test quickstart local` for lessons 1–4, and `just test symfony-example local` for the worker lesson.
+checks links, PHP syntax, signature drift and the [coverage manifest](tests/Examples/coverage.php).
+For each new lesson, how-to or example, list the test file and method (`path/Test.php::testName`)
+or walkthrough script. Put the number of PHP fences first if the page has any. Exercise those
+blocks directly with `DocumentationTestCase::snippet()` in a temporary project. If a check needs
+human judgement, use `manual: …` and explain why and what to verify.
+
+Run `just test examples` for native scenarios, `just test examples-install` for isolated Composer
+projects, `just test quickstart local` for lessons 1–4, and `just test symfony-example local`
+for the worker lesson. See [the test matrix](TESTING.md#documentation-and-examples).
 
 ## Further reading
 

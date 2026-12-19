@@ -173,6 +173,10 @@ final class QuickstartTest extends TestCase
         self::assertTrue($clicked->isSuccessful(), $clicked->body);
         $result = HttpClient::get(self::INGRESS . '/restate/workflow/Signup/mary/attach', timeout: self::CALL_TIMEOUT);
         self::assertSame('"Welcome, mary@example.com!"', $result->body);
+        $duplicate = HttpClient::postJson(self::INGRESS . '/Signup/mary/run/send', '"mary@example.com"');
+        $submission = self::decode($duplicate->body);
+        self::assertSame('PreviouslyAccepted', $submission['status']);
+        self::assertSame(self::decode($sent->body)['invocationId'], $submission['invocationId']);
     }
 
     #[\Override]

@@ -86,6 +86,9 @@ jobs:
       - name: Check tutorial and how-to projects against native Restate
         run: just test examples
 
+      - name: Standalone Composer projects and PSR-15 frameworks
+        run: just test examples-install
+
   # The whole integration suite on macOS without Docker: the harness runs restate-server from the
   # dev shell and the endpoint runs under php -S (docs/decisions/0038-native-restate-for-the-test-harness.md).
   integration-macos:

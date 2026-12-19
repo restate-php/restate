@@ -10,7 +10,7 @@ server {
     listen 9080;
     client_max_body_size 64m;
     location / {
-        include fastcgi_params;
+        include /etc/nginx/fastcgi_params;
         fastcgi_param SCRIPT_FILENAME /app/index.php;
         fastcgi_request_buffering on;
         fastcgi_read_timeout 610s;

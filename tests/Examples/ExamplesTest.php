@@ -5,116 +5,124 @@ declare(strict_types=1);
 namespace Restate\Tests\Examples;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
-use Restate\Ingress\SendStatus;
 use Restate\TerminalError;
 use Restate\Testing\PhpCliServer;
-use Restate\Testing\RestateProcess;
-use Restate\Testing\RestateTestEnvironment;
+use Symfony\Component\Process\Process;
 
-final class ExamplesTest extends TestCase
+final class ExamplesTest extends DocumentationTestCase
 {
-    private const string EXAMPLES = __DIR__ . '/../../examples/';
-
-    private RestateTestEnvironment $env;
-
-    private function start(string $script): void
+    /** Run the lesson's curl lines in order against this test's private ingress. */
+    private function requests(string $lesson): \Closure
     {
-        $this->env = RestateTestEnvironment::start(PhpCliServer::forScript($script), RestateProcess::default());
-    }
+        $text = (string) file_get_contents(self::ROOT . "/docs/tutorials/{$lesson}.md");
+        preg_match_all('/^curl .+$/m', $text, $matches);
+        $lines = $matches[0];
+        $n = 0;
 
-    protected function tearDown(): void
-    {
-        if (isset($this->env)) {
-            $this->env->stop();
-        }
+        return function (int $status = 200, array $variables = []) use ($lesson, $lines, &$n): mixed {
+            $line = $lines[$n++] ?? self::fail("Missing curl command {$n} in {$lesson}");
+            $command = str_replace(['localhost:8080', 'curl -i '], [$this->env->ingressUrl(), 'curl '], $line);
+            $curl = new Process(['sh', '-ec', $command . ' -sS --max-time 30 -w "\n%{http_code}"'], $this->dir, $variables);
+            $result = $curl->mustRun()->getOutput();
+            self::assertSame((string) $status, substr($result, -3), "{$line}\n{$result}");
+            $body = substr($result, 0, -4);
+
+            return $body === '' ? null : json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+        };
     }
 
     public function testHandlerEditsFromTheLessons(): void
     {
-        // Apply the learner's edits to copies, leaving their working directory untouched.
-        $preview = self::lessonCode('first-service');
-        $preview = explode('{', $preview, 2)[0] . "{\n" . self::lessonCode('durable-execution') . "\n}";
-        $dir = sys_get_temp_dir() . '/restate-lessons-' . bin2hex(random_bytes(6));
-        mkdir($dir, 0o700);
-        try {
-            $project = self::EXAMPLES . 'quickstart/';
-            foreach (['Greeter' => $preview, 'Counter' => self::lessonCode('stateful-counter')] as $class => $method) {
-                $source = (string) file_get_contents($project . "src/{$class}.php");
-                $source = substr($source, 0, (int) strrpos($source, '}'));
-                file_put_contents("{$dir}/{$class}.php", $source . "\n{$method}\n}\n");
-            }
-            $this->env = RestateTestEnvironment::start(
-                PhpCliServer::forScript(__DIR__ . '/quickstart.php')->withEnvironment(['LESSON_CLASSES' => $dir]),
-                RestateProcess::default(),
-            );
-            $client = $this->env->ingressClient();
-            $response = $client->serviceClient('Greeter')->request('preview', ['name' => 'Sam'])->call();
-            self::assertSame(['message' => 'Hello, Sam!'], $response);
-            $mary = $client->objectClient('Counter', 'mary');
-            $sam = $client->objectClient('Counter', 'sam');
-            self::assertSame(1, $mary->request('add', 1)->call());
-            self::assertSame(3, $mary->request('add', 2)->call());
-            $sam->request('add', 4)->call();
-            $mary->request('reset')->call();
-            self::assertSame(0, $mary->request('get')->call());
-            self::assertSame(4, $sam->request('get')->call());
-        } finally {
-            foreach (['Greeter', 'Counter'] as $class) {
-                $copy = "{$dir}/{$class}.php";
-                if (is_file($copy)) {
-                    unlink($copy);
-                }
-            }
-            rmdir($dir);
-        }
+        $greeter = (string) file_get_contents(self::EXAMPLES . 'quickstart/src/Greeter.php');
+        $preview = self::snippet('tutorials/first-service');
+        $this->write('Greeter.php', self::addMethod($greeter, $preview));
+        $this->start(PhpCliServer::forScript(__DIR__ . '/quickstart.php')
+            ->withEnvironment(['LESSON_CLASSES' => $this->dir, 'LOG_LEVEL' => 'debug']));
+        $first = $this->requests('first-service');
+        self::assertSame(['message' => 'You said hi to Sarah!'], $first());
+        $offset = $this->env->endpointLogSize();
+        self::assertSame(['message' => 'Hello, Sam!'], $first());
+        self::assertStringNotContainsString('Invocation suspended', $this->env->endpointLog($offset));
+
+        $preview = explode('{', $preview, 2)[0] . "{\n" . self::snippet('tutorials/durable-execution') . "\n}";
+        $this->write('Greeter.php', self::addMethod($greeter, $preview));
+        $this->env->restartEndpoint();
+        $durable = $this->requests('durable-execution');
+        self::assertSame(['message' => 'Hello, Sam!'], $durable());
+        self::assertStringContainsString('Invocation suspended', $this->env->endpointLog($offset));
+        self::assertStringContainsString('Replaying invocation', $this->env->endpointLog($offset));
+        self::assertSame(['message' => 'You said hi to Alice!'], $durable());
+        self::assertSame(1, substr_count($this->env->endpointLog($offset), '[SIMULATED] Failed to send reminder'));
+
+        $counterCall = $this->requests('stateful-counter');
+        self::assertSame([1, 3, 3, 0], [$counterCall(), $counterCall(), $counterCall(), $counterCall()]);
+        $counter = (string) file_get_contents(self::EXAMPLES . 'quickstart/src/Counter.php');
+        $this->write('Counter.php', self::addMethod($counter, self::snippet('tutorials/stateful-counter')));
+        $this->env->restartEndpoint();
+        $this->env->registerEndpoint();
+        self::assertSame([3, 4, null, 0, 4], [$counterCall(), $counterCall(), $counterCall(), $counterCall(), $counterCall()]);
     }
 
-    private static function lessonCode(string $name): string
+    public function testSignupExercise(): void
     {
-        $lesson = (string) file_get_contents(__DIR__ . "/../../docs/tutorials/{$name}.md");
-        self::assertSame(1, preg_match('/```php\n(.*?)\n```/s', $lesson, $matches));
+        $this->start(__DIR__ . '/quickstart.php');
+        $signup = $this->requests('signup-workflow');
+        $sent = $signup(202);
+        $this->env->waitForInvocationStatus($sent['invocationId'], 'suspended');
+        self::assertSame(1, preg_match('/Verification secret for mary@example\.com: ([a-f0-9]{32})/', $this->env->endpointLog(), $match));
+        $signup(400);
+        self::assertNull($signup(200, ['token' => $match[1]]));
+        self::assertSame('Welcome, mary@example.com!', $signup());
+        $duplicate = $signup(202);
+        self::assertSame('PreviouslyAccepted', $duplicate['status']);
+        self::assertSame($sent['invocationId'], $duplicate['invocationId']);
+    }
 
-        return $matches[1];
+    public function testTwoCustomersExercise(): void
+    {
+        symlink(self::EXAMPLES . 'testing/endpoint.php', $this->dir . '/endpoint.php');
+        $source = (string) file_get_contents(self::EXAMPLES . 'testing/GreeterTest.php');
+        $test = self::addMethod($source, self::snippet('tutorials/testing-services'));
+        self::assertStringContainsString('1 test, 2 assertions', $this->runTestFile($test, filter: 'testTwoCustomers'));
+        $broken = str_replace("'-b'", "'-a'", $test);
+        $failure = $this->runTestFile($broken, filter: 'testTwoCustomers', exit: 1);
+        self::assertStringContainsString('Failed asserting that 3 is identical to 1', $failure);
+        self::assertStringContainsString('4 tests, 6 assertions', $this->runTestFile($test));
     }
 
     public function testCheckout(): void
     {
-        $this->start(self::EXAMPLES . 'checkout/index.php');
-        $client = $this->env->ingressClient();
+        mkdir($this->dir . '/examples/checkout', 0o700, true);
+        $source = (string) file_get_contents(self::EXAMPLES . 'checkout/services.php');
+        $this->write('examples/checkout/services.php', $source);
+        $index = $this->dir . '/examples/checkout/index.php';
+        copy(self::EXAMPLES . 'checkout/index.php', $index);
+        $client = $this->start($index);
         $stock = $client->objectClient('Inventory', 'book');
-        $order = ['product' => 'book', 'quantity' => 2];
-        $checkout = $client->workflowClient('Checkout', 'order-1');
+        $checkout = $this->requests('checkout');
         $paid = ['status' => 'paid', 'receipt' => 'receipt-order-1'];
-        self::assertSame($paid, $checkout->request('run', $order)->call());
-        try {
-            $checkout->request('run', $order)->call();
-            self::fail('Calling run twice with the same workflow key should conflict.');
-        } catch (TerminalError $error) {
-            self::assertSame(409, $error->statusCode());
-        }
-        self::assertSame(SendStatus::PreviouslyAccepted, $checkout->submit($order)->status());
-        self::assertSame($paid, $checkout->attach());
-        self::assertSame(2, $stock->request('reserved')->call());
+        self::assertSame($paid, $checkout());
+        self::assertSame(2, $checkout());
+        $checkout(409);
+        self::assertSame('PreviouslyAccepted', $checkout(202)['status']);
+        self::assertSame($paid, $checkout());
+        self::assertSame(2, $checkout());
+        $checkout(402);
+        self::assertSame(2, $checkout());
 
-        $rejected = $client->workflowClient('Checkout', 'decline-2');
-        try {
-            $rejected->request('run', ['product' => 'book', 'quantity' => 1])->call();
-            self::fail('Expected a declined payment');
-        } catch (TerminalError $error) {
-            self::assertSame(402, $error->statusCode());
-        }
-        self::assertSame(2, $stock->request('reserved')->call());
+        $rule = self::snippet('tutorials/checkout');
+        $this->write('examples/checkout/services.php', str_replace('if ($order->product', $rule . "\n" . 'if ($order->product', $source));
+        $this->env->restartEndpoint();
+        $checkout(400);
+        self::assertSame(2, $checkout());
+        $client->workflowClient('Checkout', 'order-4')->request('run', ['product' => 'book', 'quantity' => 5])->call();
+        self::assertSame(7, $stock->request('reserved')->call());
     }
 
     public function testIngressAndRecovery(): void
     {
         require_once self::EXAMPLES . 'ingress-client/demo.php';
-        $this->env = RestateTestEnvironment::start(
-            PhpCliServer::forScript(__DIR__ . '/quickstart.php')->withEnvironment(['LOG_LEVEL' => 'debug']),
-            RestateProcess::default(),
-        );
-        $client = $this->env->ingressClient();
+        $client = $this->start(PhpCliServer::forScript(__DIR__ . '/quickstart.php')->withEnvironment(['LOG_LEVEL' => 'debug']));
         $lines = \demo($client, 'demo', function (string $email) use ($client): string {
             $deadline = microtime(true) + 10;
             do {
@@ -155,12 +163,19 @@ final class ExamplesTest extends TestCase
         $review->submit('proposal');
         $review->request('decide', true)->call();
         self::assertSame('Approved: proposal', $review->attach());
+        $rejected = $this->env->ingressClient()->workflowClient('Review', 'draft-2');
+        $rejected->submit('revision');
+        $rejected->request('decide', false)->call();
+        self::assertSame('Rejected: revision', $rejected->attach());
     }
 
     public function testQuotes(): void
     {
-        $this->start(self::EXAMPLES . 'concurrency/index.php');
-        self::assertSame(['express' => 1200, 'standard' => 500], $this->env->ingressClient()->serviceClient('Shipping')->request('compare')->call());
+        $shipping = $this->start(self::EXAMPLES . 'concurrency/index.php')->serviceClient('Shipping');
+        self::assertSame(['express' => 1200, 'standard' => 500], $shipping->request('compare')->call());
+        self::assertSame(1200, $shipping->request('deadline', 1)->call());
+        self::assertTerminal(422, fn () => $shipping->request('deadline', 0)->call());
+        self::assertTerminal(504, fn () => $shipping->request('deadline', 7)->call());
     }
 
     /** @return iterable<string, array{string}> */

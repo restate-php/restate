@@ -19,7 +19,25 @@ $ctx->run('submit review', fn () => $provider->submit($document, $id));
 $decision = $callback->value();
 ```
 
-Have your webhook controller validate the provider's signature and extract the original ID. With
-the [ingress client](../communication/ingress.md), call `$client->resolveAwakeable($id, true)` for
-approval. Confirm that the waiting invocation completes in the UI. For a deadline, use
+In a separate webhook controller, use the [ingress client](../communication/ingress.md) as
+`$client`. Follow the provider's verification protocol before resolving the ID. For example,
+suppose the provider signs the raw JSON body with a hex HMAC-SHA256 in `X-Signature` and
+you've loaded its non-empty shared secret into `$secret`:
+
+```php
+$body = (string) file_get_contents('php://input');
+if (!hash_equals(hash_hmac('sha256', $body, $secret), $_SERVER['HTTP_X_SIGNATURE'] ?? '')) {
+    http_response_code(401);
+    return;
+}
+$event = json_decode($body, true);
+if (!is_string($event['id'] ?? null) || $event['id'] === '' || !is_bool($event['approved'] ?? null)) {
+    http_response_code(400);
+    return;
+}
+$client->resolveAwakeable($event['id'], $event['approved']);
+http_response_code(204);
+```
+
+Confirm that the waiting invocation completes with the submitted decision. For a deadline, use
 [an awakeable future](../../develop/external-events.md#awakeables). [Choosing the right primitive](../../explanation/external-events.md).
