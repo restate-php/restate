@@ -25,8 +25,8 @@ use Restate\Attributes as Restate;
 use Restate\Context;
 use Restate\Endpoint;
 
-#[Restate\Service('Greeter')]
-final class Greeter
+#[Restate\Service('Hello')]
+final class Hello
 {
     #[Restate\Handler]
     public function greet(Context $ctx, string $name): string
@@ -35,10 +35,10 @@ final class Greeter
     }
 }
 
-Endpoint::serve([new Greeter()]);
+Endpoint::serve([new Hello()]);
 ```
 
-The [Docker quickstart](https://github.com/restate-php/restate/blob/main/examples/quickstart/README.md) runs a service like this one with a Restate server and walks through calling it, failing it and killing it mid-request; the [serving guide](https://github.com/restate-php/restate/blob/main/docs/serving.md) covers PHP-FPM, FrankenPHP and PSR-15.
+The [first tutorial](https://github.com/restate-php/restate/blob/main/docs/tutorials/first-service.md) runs the Docker quickstart's `Greeter` with a Restate server. It takes a JSON object with a `name` field, while `Hello` above takes a string. The [serving guide](https://github.com/restate-php/restate/blob/main/docs/serving.md) covers PHP-FPM, FrankenPHP and PSR-15.
 
 Related packages: [`restate/ingress`](https://github.com/restate-php/ingress) (call services from code that is not a handler), [`restate/testing`](https://github.com/restate-php/testing) (test harness).
 

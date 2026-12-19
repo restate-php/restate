@@ -22,8 +22,9 @@ final class Reviews
     {
         $awakeable = $ctx->awakeable();
 
-        // Hand the id to the reviewer, in a durable step so it happens once.
-        $ctx->run('request review', static fn () => self::requestHumanReview($documentId, $awakeable->id()));
+        // Use the same id to deduplicate delivery if the step has to retry.
+        $id = $awakeable->id();
+        $ctx->run('request review', static fn () => self::requestHumanReview($documentId, $id));
 
         // Waits (and suspends) until the reviewer completes the awakeable.
         return $awakeable->value();
@@ -199,22 +200,12 @@ final class ReviewFlow
 
 `$ctx->promiseFuture($name)` is a shortcut for `$ctx->promise($name)->future()`. Like `peek()` on a handle's output, `peek()` returns `null` both for a pending promise and for one resolved with `null`.
 
-Restate keeps a workflow's promises, like its state, for a retention period after `run` finishes, so shared handlers can still read them. Set it with `InvocationConfiguration(workflowCompletionRetentionMillis: …)` ([Service configuration](services.md#service-configuration)).
+Restate keeps a workflow's promises, like its state, for a retention period after `run` finishes, so shared handlers can still read them. Set it with `InvocationConfiguration(workflowCompletionRetentionMillis: …)` ([Service configuration](../reference/service-configuration.md)).
 
 ## Choosing a primitive
 
-| | Awakeable | Signal | Durable promise |
-| --- | --- | --- | --- |
-| Addressed by | A generated id | An invocation id and a name | A workflow key and a name |
-| Completed by | Any handler, the ingress client, or any system over HTTP | Another handler | Any handler of the same workflow run |
-| Completes | Once | Any number of times; each wait takes the next delivery | Once; every handler of the run can read the result |
-| Waited for in | Any service type | Any service type | Workflow handlers |
-
-- Use an **awakeable** when an external system needs a one-shot callback token that it completes through Restate's HTTP API.
-- Use a **signal** when another handler needs to send one or more messages to an invocation that is already running, without setting up an id first.
-- Use a **durable promise** when the value belongs to a workflow run and its handlers should be able to read it, during and after the run.
-
-For long waits, combine any of them with a durable timer to time out ([Timeouts](timers.md#timeouts)).
+Choose by what the sender knows: a callback token, an invocation ID or a workflow key.
+[Compare the three primitives](../explanation/external-events.md) or [run a review workflow](../../examples/external-events/README.md).
 
 ## Design notes
 

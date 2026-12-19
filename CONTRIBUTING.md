@@ -43,7 +43,26 @@ just test integration php-cli  # builds the extension, then runs the integration
 
 ## Documentation
 
-User documentation lives in [`docs/`](docs/README.md): the guides for writing services in `docs/develop/`, and serving, installation and compatibility next to them. The [README](README.md) stays short: highlights, the quickstart, and links. When you change behaviour, update the guide that describes it; when you change the [Docker quickstart](examples/quickstart/README.md), run `just test quickstart` (CI runs it too). Write for PHP developers who may not know Restate, use Restate's vocabulary (Basic Service, Virtual Object, Workflow, durable step…), keep the design reasoning in decision records, and link those only from a page's "Design notes".
+Use the [Diátaxis compass](https://diataxis.fr/compass/) to decide where a change belongs. Keep the
+[README](README.md) short. Write for PHP developers who may be new to Restate.
+
+| Reader need | Write |
+| --- | --- |
+| Learn by doing | A [tutorial](docs/tutorials/README.md) with one path, a known start, edits, observable checkpoints, cleanup and a next lesson |
+| Solve a task | A [how-to](docs/how-to/README.md) named for the outcome, with prerequisites, actions and a verification step |
+| Look up a fact | [Reference](docs/reference/README.md) with names, arguments, defaults, results, errors and version constraints |
+| Understand why | [Explanation](docs/explanation/README.md) of the model, consequences and trade-offs |
+
+For public changes, update the topic reference and consider which exercise or task demonstrates the
+behaviour. Link the page and [example](examples/README.md) both ways. Reuse real handlers, keys and
+payloads, or give independent examples distinct service names. Keep project READMEs operational.
+Show commands from a named directory, make failures repeatable and check results rather than sleeping.
+Mark unreleased pages **Preview on main** and provide a source path. Revisit these labels on release.
+Keep contributor rationale in decision records linked from “Design notes”.
+
+Run `just docs-generate` after public API changes and commit the regenerated index. `just docs`
+checks links, PHP syntax and signature drift. Run `just test examples` for native projects,
+`just test quickstart local` for lessons 1–4, and `just test symfony-example local` for the worker lesson.
 
 ## Further reading
 

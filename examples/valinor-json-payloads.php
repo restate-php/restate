@@ -103,6 +103,5 @@ Endpoint::builder()
     ->jsonPayloads($jsonPayloads)
     ->bind(new ValinorAttributeUserService())
     ->bind($builderService)
-    ->build();
-
-// Use Endpoint::serve([...]) or a PSR endpoint handler in a real application entrypoint.
+    ->build()
+    ->handle($_SERVER, file_get_contents('php://input'));

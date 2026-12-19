@@ -23,7 +23,7 @@ use Restate\Ingress\IngressClient;
 $restate = IngressClient::connect('http://localhost:8080', new Client(), new HttpFactory());
 
 // Call and wait for the result.
-$greeting = $restate->serviceClient('Greeter')->request('greet', 'Mary')->call();
+$greeting = $restate->serviceClient('Greeter')->request('greet', ['name' => 'Mary'])->call();
 
 // Send without waiting; attach later.
 $sent = $restate->objectClient('Counter', 'alice')->request('add', 1)->idempotencyKey('add-1')->send();
@@ -40,7 +40,7 @@ A handler's `TerminalError` is rethrown as is; every other failure is a `Restate
 
 ## Documentation
 
-See [Ingress client](https://github.com/restate-php/restate/blob/main/docs/ingress-client.md) for the full API, and the [documentation](https://github.com/restate-php/restate/blob/main/docs/README.md) for the rest of the SDK.
+Run the [standalone PHP client](https://github.com/restate-php/restate/tree/main/examples/ingress-client) against the Docker quickstart. See [Ingress client](https://github.com/restate-php/restate/blob/main/docs/ingress-client.md) for the full API, and the [documentation](https://github.com/restate-php/restate/blob/main/docs/README.md) for the rest of the SDK.
 
 This repository is a read-only subtree split of [restate-php/restate](https://github.com/restate-php/restate). Report issues and send pull requests there.
 

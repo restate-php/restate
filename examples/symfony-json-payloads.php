@@ -81,7 +81,7 @@ final class SymfonyAttributeUserService
     #[Restate\Output(schema: SymfonyUserSchemas::CREATE_OUTPUT)]
     public function create(Context $ctx, SymfonyCreateUser $input): SymfonyCreatedUser
     {
-        return new SymfonyCreatedUser('user-1', $input->name, new DateTimeImmutable());
+        return new SymfonyCreatedUser('user-1', $input->name, DateTimeImmutable::createFromTimestamp(intdiv($ctx->now(), 1000)));
     }
 }
 
@@ -105,7 +105,7 @@ $jsonPayloads = JsonPayloadOptions::new()->withPayloadAdapter($adapter);
 $builderService = Service::new('SymfonyBuilderUsers')
     ->handler(
         'create',
-        static fn (Context $ctx, SymfonyCreateUser $input): SymfonyCreatedUser => new SymfonyCreatedUser('user-1', $input->name, new DateTimeImmutable()),
+        static fn (Context $ctx, SymfonyCreateUser $input): SymfonyCreatedUser => new SymfonyCreatedUser('user-1', $input->name, DateTimeImmutable::createFromTimestamp(intdiv($ctx->now(), 1000))),
         Payload::json(SymfonyUserSchemas::CREATE_INPUT, required: true),
         Payload::json(SymfonyUserSchemas::CREATE_OUTPUT),
     );
@@ -114,6 +114,5 @@ Endpoint::builder()
     ->jsonPayloads($jsonPayloads)
     ->bind(new SymfonyAttributeUserService())
     ->bind($builderService)
-    ->build();
-
-// Use Endpoint::serve([...]) or a PSR endpoint handler in a real application entrypoint.
+    ->build()
+    ->handle($_SERVER, file_get_contents('php://input'));

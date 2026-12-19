@@ -41,8 +41,7 @@ release *phpunit:
 # fpm-extension-apache).
 #
 # RESTATE_PHP_TEST_RESTATE chooses Restate: container (the default; RESTATE_PHP_RESTATE_IMAGE) or
-# process (restate-server from the dev shell: no container runtime needed, macOS included). With
-# process, examples/testing is left out: it shows a user the default, a container.
+# process (restate-server from the dev shell: no container runtime needed, macOS included).
 [doc("Integration suite on one server: php-cli, frankenphp, frankenphp-worker, nginx-fpm, nginx-fpm-h2c or caddy-fpm; arguments after the server go to phpunit")]
 [positional-arguments]
 [script('bash')]
@@ -58,16 +57,11 @@ integration server *phpunit:
         *) echo "integration: the server is php-cli, frankenphp, frankenphp-worker, nginx-fpm, nginx-fpm-h2c or caddy-fpm, not '$server'" >&2 && exit 64 ;;
     esac
     case $restate in
-        container)
-            tests=(--testsuite integration)
-            if [ "$server" = frankenphp-worker ]; then tests=(--testsuite integration,worker); fi
-            ;;
-        process)
-            tests=(tests/Integration)
-            if [ "$server" = frankenphp-worker ]; then tests+=(tests/Worker); fi
-            ;;
+        container | process) ;;
         *) echo "integration: RESTATE_PHP_TEST_RESTATE is container or process, not '$restate'" >&2 && exit 64 ;;
     esac
+    tests=(--testsuite integration)
+    if [ "$server" = frankenphp-worker ]; then tests=(--testsuite integration,worker); fi
     # The host's extension (debug), which the suite's own php -S endpoints load next to the image's.
     {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} extension build >/dev/null
     image_settings=(--php "${RESTATE_PHP_TEST_PHP_VERSION:-8.4}" --variant "${RESTATE_PHP_TEST_EXTENSION_PROFILE:-debug}" --libc "${RESTATE_PHP_TEST_LIBC:-glibc}")
@@ -135,8 +129,8 @@ soak quick='0' suite='nightly' *phpunit:
     RESTATE_PHP_SOAK_QUICK={{ quick }} RESTATE_PHP_SOAK_RELEASE_IMAGE=$release RESTATE_PHP_SOAK_DEBUG_IMAGE=$debug \
         exec vendor/bin/phpunit --testsuite soak --filter "$filter" "$@"
 
-# Every step of examples/quickstart/README.md in Docker Compose, on the README's ports (8080 and
-# 9070: stop a quickstart of your own first), checking that the README still shows the commands
+# The quickstart tutorials in Docker Compose, on the documented ports (8080 and
+# 9070: stop a quickstart of your own first), checking that the lessons still show the commands
 # (tests/Quickstart). local: this checkout, built into the quickstart-php-restate image that
 # compose.local.yaml uses (RESTATE_PHP_TEST_SKIP_BUILD=1 reuses it); released: the released
 # extension and packages, as a user gets them (PIE and Packagist).
@@ -168,14 +162,26 @@ symfony-example source='local':
     case {{ quote(source) }} in
         local)
             if [ "${RESTATE_PHP_TEST_SKIP_BUILD:-0}" != 1 ]; then
-                bash bin/build-image.sh frankenphp-extension restate-symfony-frankenphp:local
-                docker build -f tests/Symfony/Dockerfile -t restate-symfony-base:local .
+                {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} test symfony-images
             fi
             ;;
         released) ;;
         *) echo "symfony-example: expected local or released" >&2 && exit 64 ;;
     esac
     bash tests/Symfony/walkthrough.sh {{ quote(source) }}
+
+[doc("Build the two local base images for the interactive Symfony tutorial")]
+symfony-images:
+    bash bin/build-image.sh frankenphp-extension restate-symfony-frankenphp:local
+    docker build -f tests/Symfony/Dockerfile -t restate-symfony-base:local .
+
+[doc("Run the example projects against a native Restate server")]
+examples: host-extension
+    RESTATE_PHP_TEST_RESTATE=process vendor/bin/phpunit tests/Examples examples/testing
+
+[doc("Check documented imports and run examples against published PHP packages")]
+examples-released: host-extension
+    bash tests/Examples/released.sh
 
 # Java 25 from the dev shell; arguments: [server] [basic|full], see bin/conformance-local.sh.
 [doc("Build a test-services image and run the Restate SDK conformance suite against it; arguments go to bin/conformance-local.sh")]
