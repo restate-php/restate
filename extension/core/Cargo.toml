@@ -13,6 +13,8 @@ bytes = "1.10"
 # `request_identity`: the request identity verifier the official SDKs share
 # (`identity`). It verifies with jsonwebtoken, whose crypto is `rust_crypto`
 # (pure Rust, as in the TypeScript SDK; `aws_lc_rs` builds AWS-LC from C).
+# 8.7.4 adds run-ack checks on each tree reduction, slowing FanOutBench's
+# all and allSettled at 2000 futures by ~25%. Recheck on the next bump.
 restate-sdk-shared-core = { version = "=8.7.3", features = ["sha2_random_seed", "request_identity", "rust_crypto"] }
 # shared-core logs through it; `logs` captures its events. Already in the
 # lockfile through shared-core.
@@ -36,7 +38,7 @@ serde_json = "1"
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 # Exactly the version of the gungraun-runner binary `just extension bench`
 # installs: the library and the runner must match.
-gungraun = "=0.20.0"
+gungraun = "=0.20.1"
 
 [features]
 bench = []
