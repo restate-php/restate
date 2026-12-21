@@ -496,7 +496,7 @@ One machine, one run each, **not baselines**: an AMD Ryzen 5 5500 (6 cores, 12 t
 | Verify valid / wrong audience / expired | 401,480 / 405,747 / 408,025 | 36 / 57 / 49 µs (noisy) |
 
 - Replay is linear in the core too: 11,253 instructions per run at 100 runs, 11,334 at 1000 (ratio 1.007).
-- **The all-of-N await tree is superlinear:** about 14 k instructions per sleep at N=10, 33 k at N=100. callgrind_annotate puts about three quarters in shared-core's `AsyncResultsState::try_resolve` under `do_await_tree`, which re-checks the tree after each result, so it is O(N²) in shared-core (relevant to the wide fan-out scenario). [An upstream fix](https://github.com/restatedev/sdk-shared-core/pull/122) addresses it; shared-core 8.7.2 does not include it.
+- **The all-of-N await tree is superlinear:** about 14 k instructions per sleep at N=10, 33 k at N=100 in the reference run. shared-core's `AsyncResultsState::try_resolve_future` re-checks the tree after each result, so it is O(N²). The upgrade from 8.7.3 to 9.0.0 accepts the extra run-ack checks introduced in 8.7.4 ([#51](https://github.com/restate-php/restate/pull/51)). Recheck `await_tree`, `replay_runs` and `FanOutBench` when a release includes [the upstream fix](https://github.com/restatedev/sdk-shared-core/pull/122).
 - gungraun A/A noise: at most 0.3%. The gungraun run takes about 6 s (20 s with the recipe's lint and runner check), criterion about 4 min.
 
 **Wide fan-out (`FanOutBench`, in process: `Endpoint::handleHttpRequest()` on a `FrameCodec` journal of n completed sleeps, or for `any()` n rejected awakeables, no logger, one attempt; ms, best of 5 with the release build or of 2 with the debug build):**

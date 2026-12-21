@@ -361,7 +361,7 @@ impl Vm {
     /// Starts reading the state keys; the handle completes with
     /// [`NotificationResult::StateKeys`].
     ///
-    /// **Works around shared-core** (as of 8.7.2; `docs/decisions/0014-shared-core.md`):
+    /// **Works around shared-core** (as of 9.0.0; `docs/decisions/0014-shared-core.md`):
     /// with eager state it records a cleared key as "cleared" rather than
     /// removing it, and still lists it among the keys (`EagerState::get_keys`
     /// in `src/vm/context.rs`). The core therefore

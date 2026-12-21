@@ -12,8 +12,8 @@ pub const V5: &str = "application/vnd.restate.invocation.v5";
 pub const V6: &str = "application/vnd.restate.invocation.v6";
 /// What Restate 1.8 negotiates by default.
 pub const V7: &str = "application/vnd.restate.invocation.v7";
-/// Supported by shared-core 8.7.2; no released Restate speaks it yet.
 pub const V8: &str = "application/vnd.restate.invocation.v8";
+pub const V9: &str = "application/vnd.restate.invocation.v9";
 
 /// The frame flag a v7 VM sets on a `ProposeRunCompletionMessage` to ask
 /// Restate for a `ProposeRunCompletionAckMessage` instead of the stored

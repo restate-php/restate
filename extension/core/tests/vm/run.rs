@@ -368,7 +368,7 @@ fn a_retryable_failure_asks_for_the_policy_interval() {
     assert_eq!(infinite, (RunRetryOutcome::AttemptEnded, None));
 }
 
-/// shared-core (8.6.0 to 8.7.2) replaces a delay override with the policy's interval;
+/// shared-core (8.6.0 to 9.0.0) replaces a delay override with the policy's interval;
 /// the core substitutes the policy for that one proposal instead, so the
 /// retry-after is the delay whatever the policy's interval.
 #[test]

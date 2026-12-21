@@ -1,6 +1,6 @@
 //! Named signals: awaiting one on this invocation, and resolving or rejecting
 //! one on another invocation. Named signals exist on every protocol version
-//! the core speaks (v5 to v8), so the scenarios run on v5 (the default here),
+//! the core speaks (v5 to v9), so the scenarios run on v5 (the default here),
 //! v6 and v7.
 
 use crate::protocol::{

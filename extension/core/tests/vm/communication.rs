@@ -7,9 +7,9 @@ use crate::protocol::{
     get_invocation_output_completion_notification_message, send_signal_command_message,
     AttachInvocationCommandMessage, AttachInvocationCompletionNotificationMessage,
     CallCommandMessage, CallCompletionNotificationMessage,
-    CallInvocationIdCompletionNotificationMessage, GetInvocationOutputCommandMessage,
-    GetInvocationOutputCompletionNotificationMessage, Header, OneWayCallCommandMessage,
-    SendSignalCommandMessage, WorkflowTarget,
+    CallInvocationIdCompletionNotificationMessage, DeploymentAffinity,
+    GetInvocationOutputCommandMessage, GetInvocationOutputCompletionNotificationMessage, Header,
+    OneWayCallCommandMessage, SendSignalCommandMessage, WorkflowTarget,
 };
 use crate::support::*;
 use restate_php_core::{
@@ -164,6 +164,19 @@ fn a_target_whose_key_does_not_match_its_kind_is_refused() {
     assert_eq!(keyed_service.category(), ErrorCategory::InvalidArgument);
     assert_eq!(unkeyed_object.category(), ErrorCategory::InvalidArgument);
     assert!(output(&mut vm).is_empty(), "nothing was journaled");
+}
+
+#[test]
+fn v9_calls_and_sends_still_target_the_latest_deployment() {
+    let mut vm = Invocation::new().content_type(V9).running();
+
+    vm.sys_call(greeter(), Bytes::new(), None).unwrap();
+    let call: CallCommandMessage = single(&output(&mut vm));
+    assert_eq!(call.affinity, DeploymentAffinity::None as i32);
+
+    vm.sys_send(greeter(), Bytes::new(), None, None).unwrap();
+    let send: OneWayCallCommandMessage = single(&output(&mut vm));
+    assert_eq!(send.affinity, DeploymentAffinity::None as i32);
 }
 
 #[test]

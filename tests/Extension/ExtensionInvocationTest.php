@@ -76,7 +76,7 @@ final class ExtensionInvocationTest extends ExtensionTestCase
     {
         $versions = \Restate\Extension\protocol_versions();
 
-        self::assertSame(['min' => 7, 'max' => 8], $versions);
+        self::assertSame(['min' => 7, 'max' => 9], $versions);
         // What discovery advertises.
         self::assertSame($versions, new Backend()->protocolVersions());
         foreach (range(5, $versions['max']) as $version) {
@@ -313,7 +313,7 @@ final class ExtensionInvocationTest extends ExtensionTestCase
 
         $invocation->clearState('name');
         self::assertEquals(NotificationResult::void(), self::completed($invocation, $invocation->sysGetState('name')));
-        // shared-core (0.10.0 to 8.7.2) lists a cleared eager key; the core drops it.
+        // shared-core (0.10.0 to 9.0.0) lists a cleared eager key; the core drops it.
         self::assertEquals(NotificationResult::stateKeys(['count']), self::completed($invocation, $invocation->sysGetStateKeys()));
 
         $invocation->clearAllState();

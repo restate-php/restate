@@ -198,7 +198,7 @@ final class DiscoveryTest extends TestCase
 
         self::assertSame('REQUEST_RESPONSE', $manifest['protocolMode']);
         self::assertSame(7, $manifest['minProtocolVersion']);
-        self::assertSame(8, $manifest['maxProtocolVersion']);
+        self::assertSame(9, $manifest['maxProtocolVersion']);
         self::assertSame('Greeter', $manifest['services'][0]['name']);
         self::assertSame('SERVICE', $manifest['services'][0]['ty']);
         self::assertSame('greet', $manifest['services'][0]['handlers'][0]['name']);

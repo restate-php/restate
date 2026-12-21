@@ -3,7 +3,7 @@
 //! shared-core keeps its generated protocol module private, so
 //! `protocol/dev.restate.service.protocol.rs` is a verbatim copy of
 //! `src/service_protocol/generated/dev.restate.service.protocol.rs` from
-//! `restate-sdk-shared-core` 8.7.2 (MIT), the version the core pins. Replace
+//! `restate-sdk-shared-core` 9.0.0 (MIT), the version the core pins. Replace
 //! it with the file of the new version whenever the pin changes, so the tests
 //! speak the protocol the core does.
 
