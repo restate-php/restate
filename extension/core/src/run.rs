@@ -22,7 +22,7 @@ pub enum RunRetryOutcome {
 /// submitted with `submitted_code` and `submitted_message`.
 ///
 /// **Heuristic** (`docs/decisions/0014-shared-core.md`, "Run completion heuristic", and
-/// `docs/decisions/0021-pause.md`). shared-core (as of 8.7.2) has no
+/// `docs/decisions/0021-pause.md`). shared-core (as of 9.0.0) has no
 /// structured result for run completion: `propose_run_completion` returns
 /// `VMResult<()>`, and when the retry policy schedules another attempt it
 /// returns the submitted error itself (`Err(error)` from the

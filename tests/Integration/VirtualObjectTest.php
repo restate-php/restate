@@ -14,7 +14,7 @@ final class VirtualObjectTest extends IntegrationTestCase
      *
      * `add` returns `{oldValue, newValue}`; `get`, `keys` and `clearAll` take no input
      * (null payload = empty request body). `clearKey` returns the keys it reads right after the
-     * clear, in the same attempt: Restate sends this small state eagerly, and shared-core (0.10.0 to 8.7.2)
+     * clear, in the same attempt: Restate sends this small state eagerly, and shared-core (0.10.0 to 9.0.0)
      * would still list the cleared key there.
      */
     public function testStateIsIsolatedPerKeyAndSupportsKeysAndClear(): void

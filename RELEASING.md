@@ -76,7 +76,7 @@ Done once.
 
 ## Bumping versions
 
-The version is the `version` in `[workspace.package]` of `extension/Cargo.toml`, which every crate inherits; shared-core 8.7.3 speaks service protocol v5–v8; discovery advertises v7–v8 (Restate 1.8, which negotiates v7, is the minimum).
+The version is the `version` in `[workspace.package]` of `extension/Cargo.toml`, which every crate inherits; shared-core 9.0.0 speaks service protocol v5–v9; discovery advertises v7–v9 (Restate 1.8, which negotiates v7, is the minimum).
 
 - **The version is the release's**, for the packages and the extension alike, by semantic versioning of the whole SDK: while it is 0.x, a new minor version for breaking changes and new features, a patch version for fixes. The release sets it, in a commit "Release X.Y.Z" on `main` before it builds (its `bump` job, `bin/bump-version.sh`); between releases the tree holds the last release's. A released version never changes; until a version is released, changes to the tree update its row instead of adding one.
 - **`restate/sdk`'s `ext-restate` constraint is `~X.Y.0` of that version**: the release's version commit sets it with the version (`just check-packages` fails when they disagree).

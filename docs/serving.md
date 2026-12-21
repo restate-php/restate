@@ -97,7 +97,7 @@ FROM dunglas/frankenphp:1.13.5-php8.4-bookworm
 
 # The extension: PIE installs the prebuilt ZTS build for this PHP.
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    pie install restate/ext-restate:~0.1.0
+    pie install restate/ext-restate:~0.2.0
 
 # Composer, and unzip for the package archives it downloads.
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
@@ -241,4 +241,4 @@ Background for contributors:
 - Error responses follow TypeScript ([`generic.ts`](https://github.com/restatedev/sdk-typescript/blob/492920de40602f7cdf6a0d56c363151309ebcb24/packages/libs/restate-sdk/src/endpoint/handlers/generic.ts#L120-L142): `handle` does not throw, a missing `content-type` is `415` ([L232-L238](https://github.com/restatedev/sdk-typescript/blob/492920de40602f7cdf6a0d56c363151309ebcb24/packages/libs/restate-sdk/src/endpoint/handlers/generic.ts#L232-L238)), other failures before the VM are `500`, a failure after it is `notify_error` followed by flushing the VM's output). The SDK serves discovery manifest versions v2 to v5. Java answers a VM creation error with the core's code (for example `415` for an unsupported protocol version); PHP answers `500`.
 - [Stray Output](decisions/0032-stray-output.md): how the endpoint discards and logs what PHP prints during a request.
 - [PHP-FPM Serving](decisions/0034-php-fpm-serving.md): the PHP-FPM test setup behind the measurements above.
-- [Tree Awaits Report Their Completed Handles](decisions/0036-tree-await-completed-handles.md): the SDK's share of fan-out cost is one extension call per await. The quadratic re-reduction is shared-core's (`AsyncResultsState::try_resolve_future`, unchanged in restate-sdk-shared-core 8.7.2); an upstream fix, [restatedev/sdk-shared-core#122](https://github.com/restatedev/sdk-shared-core/pull/122) ("Resolve a future in linear time over its queued notifications"), is open and not in 8.7.2.
+- [Tree Awaits Report Their Completed Handles](decisions/0036-tree-await-completed-handles.md): the SDK's share of fan-out cost is one extension call per await. The quadratic re-reduction is shared-core's (`AsyncResultsState::try_resolve_future`); an upstream fix, [restatedev/sdk-shared-core#122](https://github.com/restatedev/sdk-shared-core/pull/122) ("Resolve a future in linear time over its queued notifications"), is open and not in 9.0.0.

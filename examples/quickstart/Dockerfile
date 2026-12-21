@@ -9,7 +9,7 @@ ARG PHP_RESTATE=php-restate
 # CPU, installs it and enables it: nothing is compiled.
 FROM php:8.4-cli-trixie AS php-restate
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    pie install restate/ext-restate:~0.1.0 \
+    pie install restate/ext-restate:~0.2.0 \
     && php --ri restate > /dev/null
 
 FROM ${PHP_RESTATE} AS app

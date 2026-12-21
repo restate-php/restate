@@ -8,11 +8,12 @@ The Restate PHP extension (module `restate`, `ext-restate` to Composer, `restate
 
 | Version | `restate-sdk-shared-core` | Contract version | PHP versions | Prebuilt binaries | Restate server versions tested |
 | --- | --- | --- | --- | --- | --- |
+| [0.2.0](https://github.com/restate-php/restate/releases/tag/v0.2.0) | 8.7.3 | 1 | 8.4, 8.5, 8.6 (NTS and ZTS) | Linux x86_64 and arm64, glibc 2.28+ and musl | 1.8.1 |
 | [0.1.0](https://github.com/restate-php/restate/releases/tag/v0.1.0) | 8.7.2 | 1 | 8.4, 8.5, 8.6 (NTS and ZTS) | Linux x86_64 and arm64, glibc 2.28+ and musl | 1.8.1 |
 
-The table lists released versions. The [v0.1.0 tree](https://github.com/restate-php/restate/tree/v0.1.0) contains the SDK, common types, ingress, testing and extension. **Preview on main:** the [Symfony bundle](symfony.md) and [named test endpoints](how-to/testing/multiple-endpoints.md) require a source checkout. They are absent from v0.1.0.
+The table lists released versions. The [Symfony bundle](symfony.md) and [named test endpoints](how-to/testing/multiple-endpoints.md) are available from 0.2.0. **On main**, the extension uses shared-core 9.0.0 and advertises service protocol v7–v9.
 
-**Matching the SDK and the extension.** `restate/sdk` requires the extension of its own minor version (`~X.Y.0`, now `~0.1.0`). So any patch release of the SDK works with any patch release of the extension of the same minor version. Composer enforces this when you install the SDK.
+**Matching the SDK and the extension.** `restate/sdk` requires the extension of its own minor version (`~X.Y.0`, now `~0.2.0`). So any patch release of the SDK works with any patch release of the extension of the same minor version. Composer enforces this when you install the SDK.
 
 **The contract version.** At run time the SDK does not check the extension's version number. It checks the contract version instead: the extension reports it, and the SDK compares it with the one it needs. The contract version says whether the two speak the same interface. It catches what Composer cannot see, such as an extension built from another commit of this repository. On a mismatch, or when the extension is not loaded, building an endpoint throws `BackendUnavailableException`. The message names both contract versions and the package version, and says which side to upgrade ([Troubleshooting](troubleshooting.md)).
 

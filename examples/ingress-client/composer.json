@@ -5,6 +5,6 @@
   "license": "MIT",
   "require": {
     "guzzlehttp/guzzle": "^7.9",
-    "restate/ingress": "^0.1"
+    "restate/ingress": "^0.2"
   }
 }

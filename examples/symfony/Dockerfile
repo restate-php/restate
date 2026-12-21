@@ -3,7 +3,7 @@ ARG PHP_RESTATE=php-restate
 
 FROM docker.io/dunglas/frankenphp:1.14.0-php8.4-bookworm AS php-restate
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    pie install restate/ext-restate:~0.1.0 && php --ri restate > /dev/null
+    pie install restate/ext-restate:~0.2.0 && php --ri restate > /dev/null
 
 # compose.local.yaml substitutes this checkout's FrankenPHP image, extension and packages.
 FROM ${PHP_RESTATE} AS app

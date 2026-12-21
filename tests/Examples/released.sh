@@ -21,7 +21,7 @@ cp examples/ingress-client/demo.php "$tmp/examples/ingress-client/"
 cd "$tmp"
 printf '%s\n' '{"autoload-dev":{"psr-4":{"Restate\\Tests\\":"tests/"}}}' > composer.json
 PHPRC="$tmp/php.ini" composer require --no-interaction --no-progress \
-    'restate/sdk:^0.1' 'restate/testing:^0.1' 'restate/ingress:^0.1' 'phpunit/phpunit:^13' \
+    'restate/sdk:^0.2' 'restate/testing:^0.2' 'restate/ingress:^0.2' 'phpunit/phpunit:^13' \
     'guzzlehttp/guzzle:^7.9' 'cuyz/valinor:^2.4' 'symfony/serializer:^8.1.11' \
     'symfony/property-access:^8.1.11' 'symfony/property-info:^8.1.11' 'symfony/process:^8' 'symfony/filesystem:^8'
 php "$root/bin/check-docs.php" "$tmp/vendor/autoload.php"

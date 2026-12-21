@@ -11,7 +11,7 @@ use std::time::Duration;
 
 #[test]
 fn every_supported_protocol_version_is_negotiated() {
-    for content_type in [V5, V6, V7, V8] {
+    for content_type in [V5, V6, V7, V8, V9] {
         let vm = Vm::new(headers(content_type)).unwrap();
         let head = vm.response_head();
 
@@ -32,7 +32,7 @@ fn every_supported_protocol_version_is_negotiated() {
 #[test]
 fn the_reported_protocol_range_starts_at_v7_and_the_vm_negotiates_it() {
     let versions = protocol_versions();
-    assert_eq!((versions.min, versions.max), (7, 8));
+    assert_eq!((versions.min, versions.max), (7, 9));
 
     let content_type = |version: u32| format!("application/vnd.restate.invocation.v{version}");
     for version in 5..=versions.max {
@@ -54,7 +54,7 @@ fn unsupported_protocol_versions_are_protocol_errors() {
     for content_type in [
         "application/vnd.restate.invocation.v1",
         "application/vnd.restate.invocation.v4",
-        "application/vnd.restate.invocation.v9",
+        "application/vnd.restate.invocation.v10",
         "application/json",
     ] {
         let error = Vm::new(headers(content_type)).err().unwrap();

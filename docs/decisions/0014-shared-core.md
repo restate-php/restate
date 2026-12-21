@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. The current pin is `restate-sdk-shared-core` `=8.7.2`.
+Accepted. The current pin is `restate-sdk-shared-core` `=9.0.0`.
 
 ## Context
 
@@ -26,7 +26,9 @@ A bump that changes no API the core uses needs no code change; that was the case
 
 ### Protocol versions
 
-shared-core 8.x speaks service protocol v5 to v8. Discovery advertises the range the core reports (`Backend::protocolVersions()`, answered by `Restate\Extension\protocol_versions()`), not a hard-coded one: shared-core's maximum, and v7 as the minimum (the core clamps shared-core's minimum, while `Vm::new` still accepts every version shared-core speaks). Restate accepts a deployment whose range overlaps its own and picks the highest version both speak: Restate 1.8 negotiates **v7**. Restate 1.7.14 accepts the registration (its range reaches v7, which it negotiates only with `RESTATE_EXPERIMENTAL_ENABLE_PROTOCOL_V7=true`) but fails every invocation with `RT0013` "service protocol versions [7, 8] are incompatible with the server's service protocol versions [1, 7]", and retries it. v8 is advertised, but no released server speaks it; its only addition, `ephemeral_state_get`, is a command the SDK never issues, so nothing on the SDK's path changes with it.
+shared-core 9.0.0 speaks service protocol v5 to v9. Discovery advertises the range the core reports (`Backend::protocolVersions()`, answered by `Restate\Extension\protocol_versions()`), not a hard-coded one: shared-core's maximum, and v7 as the minimum (the core clamps shared-core's minimum, while `Vm::new` still accepts every version shared-core speaks). Restate accepts a deployment whose range overlaps its own and picks the highest version both speak: Restate 1.8 negotiates **v7**. Restate 1.7.14 accepts the registration (its range reaches v7, which it negotiates only with `RESTATE_EXPERIMENTAL_ENABLE_PROTOCOL_V7=true`) but fails every invocation with `RT0013` and retries it.
+
+The SDK doesn't issue v8's `ephemeral_state_get`. For v9's deployment affinity, calls and sends use `DeploymentAffinity::None`: the callee starts on the latest deployment, as on earlier protocols.
 
 What each version adds on the SDK's path: v6 carries terminal-failure metadata and takes the random seed from Restate. v7 adds the pause behaviour and `OnMaxAttempts::Pause`, scope and limit key on calls, sends and attach targets, the scope, limit key and idempotency key in the invocation input, acknowledged run completions (`ProposeRunCompletionAckMessage`), suspensions and `AwaitingOnMessage` carrying the await tree, and the pause-or-fail option on journal mismatch. shared-core refuses a v7-only feature on v6 with 573 "unsupported feature"; it does not degrade.
 
@@ -74,7 +76,7 @@ shared-core resolves a tree by first checking results already in view, then movi
 | `race()`, `select()`, `waitCompleted()`, `DurableFuturesUnordered::next()` | `FirstCompleted` | PHP takes the first completed future in key order. |
 | `any()` | a loop of `FirstCompleted` trees | `DurableFutureAggregateException::failures()` lists failures in completion order, which a `FirstSucceededOrAllFailed` tree cannot report. |
 
-A completed await reports which of the tree's handles it completed ([Tree Awaits Report Their Completed Handles](0036-tree-await-completed-handles.md)). Reducing the whole remaining tree once per result makes wide fan-out quadratic per attempt inside shared-core ([Wide Fan-out](../serving.md#wide-fan-out-costs-quadratic-time-per-attempt)); an upstream fix, [restatedev/sdk-shared-core#122](https://github.com/restatedev/sdk-shared-core/pull/122), is open and not in 8.7.2. `tests/vm/combinators.rs` (v5, v6, v7) and the integration `FutureTest` (Restate 1.8.1) cover when each combinator resolves, what a suspension carries, cancellation, and invalid trees.
+A completed await reports which of the tree's handles it completed ([Tree Awaits Report Their Completed Handles](0036-tree-await-completed-handles.md)). Reducing the whole remaining tree once per result makes wide fan-out quadratic per attempt inside shared-core ([Wide Fan-out](../serving.md#wide-fan-out-costs-quadratic-time-per-attempt)); an upstream fix, [restatedev/sdk-shared-core#122](https://github.com/restatedev/sdk-shared-core/pull/122), is open and not in 9.0.0. `tests/vm/combinators.rs` (v5, v6, v7) and the integration `FutureTest` (Restate 1.8.1) cover when each combinator resolves, what a suspension carries, cancellation, and invalid trees.
 
 ## Consequences
 

@@ -15,7 +15,7 @@ for component in config console dependency-injection framework-bundle http-found
     constraints+=("symfony/$component:$version")
 done
 cp tests/Symfony/ingress.php "$tmp/ingress/"
-composer require -d "$tmp/ingress" --no-interaction --no-progress restate/symfony-bundle:^0.1 "${constraints[@]}"
+composer require -d "$tmp/ingress" --no-interaction --no-progress restate/symfony-bundle:^0.2 "${constraints[@]}"
 php "$tmp/ingress/ingress.php"
 
 cp -R examples/symfony/{bin,composer.json,config,public,src,tests} "$tmp/app/"

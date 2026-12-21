@@ -181,6 +181,7 @@ impl CallTarget {
             idempotency_key: validation::idempotency_key(idempotency_key),
             scope,
             limit_key,
+            affinity: shared::DeploymentAffinity::None,
             headers: self
                 .headers
                 .into_iter()
@@ -286,7 +287,7 @@ impl RetryPolicy {
     /// This policy with every retry `delay` apart, and the same limits.
     ///
     /// **Emulates retry-after** (`docs/decisions/0014-shared-core.md`,
-    /// "Retry-after on `ctx.run`"). shared-core (as of 8.7.2) replaces the delay
+    /// "Retry-after on `ctx.run`"). shared-core (as of 9.0.0) replaces the delay
     /// override of a retryable run failure with the interval its retry policy
     /// computes (`None` for `Infinite`). Its `next_retry` reads only the
     /// policy and the retry count and duration, so proposing one failure under

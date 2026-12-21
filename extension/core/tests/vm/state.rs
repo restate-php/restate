@@ -173,7 +173,7 @@ fn lazy_state_reads_suspend_once_the_request_body_is_closed() {
     }
 }
 
-/// shared-core (0.10.0 to 8.7.2) lists cleared eager keys; the core drops them (see
+/// shared-core (0.10.0 to 9.0.0) lists cleared eager keys; the core drops them (see
 /// `Vm::sys_get_state_keys`) as of when each read started.
 #[test]
 fn state_keys_reflect_the_clears_and_sets_before_each_read() {
