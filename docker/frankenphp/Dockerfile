@@ -16,12 +16,12 @@ ARG BASE_IMAGE=frankenphp-8.4
 # The bases of each PHP minor and C library, as stages of their own so that Dependabot, which reads
 # FROM lines only, keeps them up to date. docker-bake.hcl names them for each minor of its
 # PHP_VERSIONS: a new minor needs two lines here.
-FROM docker.io/dunglas/frankenphp:1.14.0-php8.4-bookworm AS frankenphp-8.4
-FROM docker.io/dunglas/frankenphp:1.14.0-php8.5-bookworm AS frankenphp-8.5
-FROM docker.io/dunglas/frankenphp:1.14.0-php8.6-bookworm AS frankenphp-8.6
-FROM docker.io/dunglas/frankenphp:1.14.0-php8.4-alpine AS frankenphp-8.4-alpine
-FROM docker.io/dunglas/frankenphp:1.14.0-php8.5-alpine AS frankenphp-8.5-alpine
-FROM docker.io/dunglas/frankenphp:1.14.0-php8.6-alpine AS frankenphp-8.6-alpine
+FROM docker.io/dunglas/frankenphp:1.14.1-php8.4-bookworm AS frankenphp-8.4
+FROM docker.io/dunglas/frankenphp:1.14.1-php8.5-bookworm AS frankenphp-8.5
+FROM docker.io/dunglas/frankenphp:1.14.1-php8.6-bookworm AS frankenphp-8.6
+FROM docker.io/dunglas/frankenphp:1.14.1-php8.4-alpine AS frankenphp-8.4-alpine
+FROM docker.io/dunglas/frankenphp:1.14.1-php8.5-alpine AS frankenphp-8.5-alpine
+FROM docker.io/dunglas/frankenphp:1.14.1-php8.6-alpine AS frankenphp-8.6-alpine
 
 FROM ${BASE_IMAGE} AS base
 

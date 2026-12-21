@@ -16,7 +16,7 @@
 # It needs only this directory, which restate-php/ext-restate is split from. docker-bake.hcl at
 # the repository's root builds it for the test images.
 
-FROM --platform=$BUILDPLATFORM docker.io/nixos/nix:2.36.0 AS nix
+FROM --platform=$BUILDPLATFORM docker.io/nixos/nix:2.36.1 AS nix
 
 # Config needed:
 # - flake support
