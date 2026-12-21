@@ -16,8 +16,8 @@ composer install -d "$tmp/ingress" "${options[@]}"
 echo "extension=$extension" > "$tmp/php.ini"
 with_sdk() { PHPRC="$tmp/php.ini" composer "$@" "${options[@]}"; }
 with_sdk install -d "$tmp/quickstart"
-with_sdk require -d "$tmp/local" 'restate/sdk:^0.1'
-with_sdk require -d "$tmp/slim" 'restate/sdk:^0.1' 'slim/slim:^4' 'slim/psr7:^1'
-with_sdk require -d "$tmp/mezzio" 'restate/sdk:^0.1' 'mezzio/mezzio:^3' 'mezzio/mezzio-fastroute:^3' \
+with_sdk require -d "$tmp/local" 'restate/sdk:^0.2'
+with_sdk require -d "$tmp/slim" 'restate/sdk:^0.2' 'slim/slim:^4' 'slim/psr7:^1'
+with_sdk require -d "$tmp/mezzio" 'restate/sdk:^0.2' 'mezzio/mezzio:^3' 'mezzio/mezzio-fastroute:^3' \
     'laminas/laminas-servicemanager:^4' 'laminas/laminas-diactoros:^3'
 RESTATE_TEST_PROJECTS="$tmp" vendor/bin/phpunit tests/Standalone

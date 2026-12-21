@@ -16,8 +16,8 @@ sdk=/absolute/path/to/restate
     COMPOSER_HOME=$(mktemp -d) || exit 1
     export COMPOSER_HOME
     trap 'rm -rf "$COMPOSER_HOME"' EXIT
-    php "$sdk/tests/Symfony/composer-local.php" "$sdk/packages" 0.1.0 || exit 1
-    composer require 'restate/symfony-bundle:^0.1'
+    php "$sdk/tests/Symfony/composer-local.php" "$sdk/packages" 0.2.0 || exit 1
+    composer require 'restate/symfony-bundle:^0.2'
 )
 ```
 

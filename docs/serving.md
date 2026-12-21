@@ -97,7 +97,7 @@ FROM dunglas/frankenphp:1.13.5-php8.4-bookworm
 
 # The extension: PIE installs the prebuilt ZTS build for this PHP.
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    pie install restate/ext-restate:~0.1.0
+    pie install restate/ext-restate:~0.2.0
 
 # Composer, and unzip for the package archives it downloads.
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
