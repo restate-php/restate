@@ -21,7 +21,7 @@ The table lists released versions. The [Symfony bundle](symfony.md) and [named t
 
 | Restate | Status |
 | --- | --- |
-| 1.8 or newer | Supported. The suites run against 1.8.1, the version `restate/testing` starts by default. |
+| 1.8 or newer | Supported. The suites run against 1.8.2, the version `restate/testing` starts by default. |
 | Older | Unsupported. The SDK advertises service protocol v7 as its minimum, so Restate 1.7 and older cannot invoke it: Restate 1.7.14 registers the deployment, then fails every invocation with `RT0013` (incompatible service protocol versions) and keeps retrying. |
 
 ## Platforms

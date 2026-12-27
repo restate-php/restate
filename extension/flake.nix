@@ -10,7 +10,7 @@
   };
 
   inputs = {
-    ext-php-rs.url = "github:sagikazarmark/ext-php-rs.nix/v0.4.1";
+    ext-php-rs.url = "github:sagikazarmark/ext-php-rs.nix/v0.5.0";
     # ext-php-rs's nixpkgs, as its template recommends. The dev shell of restate-php/restate
     # follows this one too (its devenv.yaml), so the shell and every Nix build share one nixpkgs.
     # TODO: use unstable?

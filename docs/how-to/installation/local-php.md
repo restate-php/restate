@@ -53,7 +53,7 @@ curl localhost:8080/Hello/greet --json '"Mary"'    # "Hello Mary"
 ```
 
 If Restate runs in Docker instead, start it with
-`docker run --rm -p 8080:8080 -p 9070:9070 --add-host=host.docker.internal:host-gateway docker.restate.dev/restatedev/restate:1.8.1`,
+`docker run --rm -p 8080:8080 -p 9070:9070 --add-host=host.docker.internal:host-gateway docker.restate.dev/restatedev/restate:1.8.2`,
 bind PHP to `0.0.0.0:9080` instead, and register `http://host.docker.internal:9080`: inside the container, `localhost` is the container itself.
 
 Stop both processes with Ctrl-C. [Builder equivalent](../../../examples/greeter.php) · [Register an endpoint](../../serving.md#registering-the-deployment).

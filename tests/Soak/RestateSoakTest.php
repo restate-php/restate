@@ -15,7 +15,7 @@ use Restate\Tests\Support\RequestIdentityTestSupport;
 use Restate\Tests\Support\Repository;
 
 /**
- * About 300,000 invocations (RESTATE_PHP_SOAK_INVOCATIONS; 3,000 in a quick run) through a real Restate 1.8.1
+ * About 300,000 invocations (RESTATE_PHP_SOAK_INVOCATIONS; 3,000 in a quick run) through a real Restate server
  * that signs its requests, into a FrankenPHP worker endpoint (release build with diagnostics, 8 threads) serving the
  * Soak services (tests/Integration/Services/soak.php): plain calls, suspensions (sleeps), runs that end attempts,
  * retries, awakeables resolved through Restate, and a counter per key.

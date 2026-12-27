@@ -79,7 +79,7 @@ For example, Restate in Docker with the endpoint on the host:
 
 ```bash
 docker run --rm -p 8080:8080 -p 9070:9070 --add-host=host.docker.internal:host-gateway \
-    docker.restate.dev/restatedev/restate:1.8.1
+    docker.restate.dev/restatedev/restate:1.8.2
 ```
 
 `127.0.0.1` and `localhost` always mean Restate's own host: inside a container that is the container, so registering `http://127.0.0.1:9080` fails with `META0003` ("unable to reach the remote endpoint … Connection refused"). Check that the endpoint answers `GET /health` from where Restate runs.

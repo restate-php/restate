@@ -1853,7 +1853,7 @@ Final class · [Source and PHPDoc](../../packages/testing/src/RestateContainer.p
 
 ```text
 const int DEFAULT_STARTUP_TIMEOUT_SECONDS = 60
-const string DEFAULT_IMAGE = 'docker.restate.dev/restatedev/restate:1.8.1'
+const string DEFAULT_IMAGE = 'docker.restate.dev/restatedev/restate:1.8.2'
 readonly ?string $containerRuntime
 readonly array $environment
 readonly array $runArguments
