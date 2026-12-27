@@ -3,7 +3,7 @@ name: restate-php-quickstart
 services:
   # The Restate server. Call your handlers through its ingress on port 8080; its admin API and UI are on 9070.
   restate:
-    image: docker.restate.dev/restatedev/restate:1.8.1
+    image: docker.restate.dev/restatedev/restate:1.8.2
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:9070:9070"
@@ -34,7 +34,7 @@ services:
   # handlers it has. php -S speaks HTTP/1.1 only, hence use_http_11. force replaces an earlier registration of
   # the same URI, which is what you want after changing the code in development (never in production).
   register:
-    image: docker.restate.dev/restatedev/restate:1.8.1
+    image: docker.restate.dev/restatedev/restate:1.8.2
     depends_on:
       restate:
         condition: service_healthy

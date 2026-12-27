@@ -181,7 +181,7 @@ Before serving, the harness builds an endpoint in a separate PHP process with th
 
 ## Configuring the Restate server
 
-`RestateContainer::default()` runs `docker.restate.dev/restatedev/restate:1.8.1` (`RestateContainer::DEFAULT_IMAGE`, the version this SDK release is tested against), or the image in `RESTATE_PHP_RESTATE_IMAGE` if set. `RestateContainer::forImage($image)` pins another image and ignores the variable.
+`RestateContainer::default()` runs `docker.restate.dev/restatedev/restate:1.8.2` (`RestateContainer::DEFAULT_IMAGE`, the version this SDK release is tested against), or the image in `RESTATE_PHP_RESTATE_IMAGE` if set. `RestateContainer::forImage($image)` pins another image and ignores the variable.
 
 Restate's ingress and admin ports are published on `127.0.0.1` ports the harness picks.
 
